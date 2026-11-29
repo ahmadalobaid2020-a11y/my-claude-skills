@@ -74,3 +74,7 @@ Install: `./install.sh` (copies skills to `~/.claude/skills`, adds the Anthropic
 Needs ffmpeg; `thumbnail` needs Node + Playwright Chromium;
 `real-sfx` search/download needs a free `FREESOUND_API_KEY`;
 `hypit` needs Node 22.15+ (`install.sh` runs the official skill install plus `npm install -g @hypit/hypit`) and a model service such as HypiHub for generation.
+
+## Reference
+
+- [`docs/free-llm-apis.md`](docs/free-llm-apis.md): Arabic summary of LLM APIs with a permanent free tier (limits, conditions, base URLs), from [mnfst/awesome-free-llm-apis](https://github.com/mnfst/awesome-free-llm-apis). Snapshot of 2026-11-29; limits change often.
