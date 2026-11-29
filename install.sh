@@ -162,7 +162,21 @@ if [ -d ~/noor-tv/skills/noor-tv ]; then
   rm -rf ~/.claude/skills/noor-tv
   cp -r ~/noor-tv/skills/noor-tv ~/.claude/skills/noor-tv
 fi
+# Clipwing skills (Clipwing/skills): its real-sfx (sound design from your own sound library, frame-exact) and
+# hyperframes-to-after-effects. This repo already has its own skill named real-sfx, so Clipwing's is installed
+# as real-sfx-clipwing. Cloned at install time, not stored here: the upstream repo states no licence.
+if git clone -q --depth 1 https://github.com/Clipwing/skills.git "$tmp/clipwing"; then
+  rm -rf ~/.claude/skills/real-sfx-clipwing ~/.claude/skills/hyperframes-to-after-effects
+  cp -r "$tmp/clipwing/skills/real-sfx" ~/.claude/skills/real-sfx-clipwing
+  sed -i '0,/^name: real-sfx$/s//name: real-sfx-clipwing/' ~/.claude/skills/real-sfx-clipwing/SKILL.md
+  cp -r "$tmp/clipwing/skills/hyperframes-to-after-effects" ~/.claude/skills/hyperframes-to-after-effects
+else
+  echo "could not clone Clipwing/skills: skipping"
+fi
 rm -rf "$tmp"
+# MarkItDown (microsoft/markitdown): PDF, Word, PowerPoint, Excel, images and more to Markdown (`markitdown file.pdf -o file.md`).
+# The Windows right-click menu entry is separate: scripts/install-markitdown-context-menu.ps1.
+pip install -q --break-system-packages 'markitdown[all]' || echo "markitdown install failed: skipping"
 if command -v npx >/dev/null; then
   npm install -g --silent skills           # skills CLI (vercel-labs/skills)
   skills add vercel-labs/skills -g -y      # find-skills skill
@@ -207,6 +221,10 @@ fi
 # graphify (safishamsi/graphify): maps a codebase into a knowledge graph you can query (/graphify .).
 # `graphify install` writes the skill and adds a short graphify section to ~/.claude/CLAUDE.md.
 if command -v uv >/dev/null; then
+  # MoneyPrinterTurbo (harry0703/MoneyPrinterTurbo): a finished short video from a topic (script, stock footage,
+  # voice, subtitles, music). `mpt` is the official PyPI package; the one named MoneyPrinterTurbo is a third party's.
+  # ~1.3 GB in its own environment. Run `mpt webui` or `mpt cli --help`; keys go in the config.toml it creates.
+  uv tool install -q mpt --python 3.11 || echo "mpt (MoneyPrinterTurbo) install failed: skipping"
   { uv tool install -q graphifyy && PATH="$HOME/.local/bin:$PATH" graphify install >/dev/null; } || echo "graphify install failed: skipping"
 else
   echo "uv not found: skipping graphify"
@@ -216,5 +234,11 @@ fi
 if [ -n "${PERPLEXITY_API_KEY:-}" ] && command -v claude >/dev/null && ! claude mcp get perplexity >/dev/null 2>&1; then
   claude mcp add perplexity --scope user -e PERPLEXITY_API_KEY="$PERPLEXITY_API_KEY" \
     -- npx -y @perplexity-ai/mcp-server || echo "perplexity MCP registration failed: skipping"
+fi
+# Phone Harness MCP (phone-harness/mcp): lets Claude drive a cloud Android emulator or iPhone. Only registered here:
+# nothing works, and nothing is charged, until you sign in with a Phone Harness account (/mcp in Claude Code).
+if command -v claude >/dev/null && ! claude mcp get phone-harness >/dev/null 2>&1; then
+  claude mcp add --transport http phone-harness https://mcp.phone-harness.com/mcp --scope user \
+    || echo "phone-harness MCP registration failed: skipping"
 fi
 echo "installed: $(ls skills | tr '\n' ' ')"
