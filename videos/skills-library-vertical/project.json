@@ -1,0 +1,101 @@
+{
+ "name": "skills-library",
+ "fps": 60,
+ "width": 1080,
+ "height": 1920,
+ "bpm": 110,
+ "beatsPerBar": 4,
+ "beatOffset": 0,
+ "palette": {
+  "bg": "#0b1220",
+  "ink": "#f8fafc",
+  "acc": "#facc15",
+  "clay": "#eab308",
+  "hi": "#1e3a5f",
+  "mut": "#94a3b8"
+ },
+ "fonts": {
+  "display": "Cairo",
+  "body": "Cairo",
+  "num": "Inter"
+ },
+ "images": {},
+ "post": {
+  "grain": 0.03,
+  "vignette": 0.2
+ },
+ "timing": {
+  "snap": "half",
+  "snapTarget": "line",
+  "snapLines": "all",
+  "leadIn": 0.25,
+  "gap": 0.18,
+  "startPad": 0.25,
+  "tail": 1.2
+ },
+ "scenes": [
+  {
+   "id": "s1",
+   "file": "scenes/s1.js",
+   "lines": [
+    "l1"
+   ]
+  },
+  {
+   "id": "s2",
+   "file": "scenes/s2.js",
+   "lines": [
+    "l2"
+   ],
+   "minDur": 2.2,
+   "transition": {
+    "type": "zoom",
+    "dur": 0.35
+   }
+  },
+  {
+   "id": "s3",
+   "file": "scenes/s3.js",
+   "lines": [
+    "l3"
+   ],
+   "transition": {
+    "type": "push",
+    "dur": 0.4,
+    "dir": "up"
+   }
+  },
+  {
+   "id": "s4",
+   "file": "scenes/s4.js",
+   "lines": [
+    "l4",
+    "l5",
+    "l6",
+    "l7"
+   ],
+   "transition": {
+    "type": "wipe",
+    "dur": 0.4,
+    "dir": "rtl",
+    "color": "#facc15"
+   }
+  },
+  {
+   "id": "s5",
+   "file": "scenes/s5.js",
+   "lines": [
+    "l8"
+   ],
+   "minDur": 3.2,
+   "transition": {
+    "type": "iris",
+    "dur": 0.45,
+    "at": [
+     540,
+     900
+    ]
+   }
+  }
+ ]
+}
