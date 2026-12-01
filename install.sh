@@ -242,6 +242,20 @@ if command -v npx >/dev/null; then
   # playwright-cli (microsoft/playwright-cli): browser automation from the terminal, plus its skill.
   npm install -g --silent @playwright/cli || echo "playwright-cli install failed: skipping"
   skills add microsoft/playwright-cli --skill playwright-cli -g -y || echo "playwright-cli skill install failed: skipping"
+  # Web design and frontend skills.
+  # hallmark (Nutlope/hallmark): new pages that look designed, not generated.
+  # transitions.dev (Jakubantalik/transitions.dev): ready CSS transitions; transitions-dev and transitions-polish.
+  # stitch-skills (google-labs-code/stitch-skills): 16 skills for Google Stitch, design to code and back.
+  #   They need the Stitch MCP server and a Stitch API key at use time; neither is set up here.
+  for r in Nutlope/hallmark Jakubantalik/transitions.dev google-labs-code/stitch-skills; do
+    skills add "$r" -g -y || echo "$r install failed: skipping"
+  done
+  # ui-ux-pro-max only: the repo's other skills have plain names (design, brand, slides) and are left out.
+  skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max -g -y || echo "ui-ux-pro-max install failed: skipping"
+  # agent-browser (vercel-labs/agent-browser): browser automation CLI for agents, plus its skill.
+  # Run `agent-browser install` once to download its Chrome.
+  npm install -g --silent agent-browser || echo "agent-browser install failed: skipping"
+  skills add vercel-labs/agent-browser -g -y || echo "agent-browser skill install failed: skipping"
 else
   echo "npx not found: skipping skills CLI and hypit"
 fi
