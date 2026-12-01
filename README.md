@@ -11,6 +11,7 @@ Personal Claude Code skills.
 | `openverse` | Openly licensed sounds and images from Openverse (CC0/CC), licence and credits kept per file. No API key. |
 | `audio-cleanup` | Denoise, de-ess, compress and normalise voice audio (YouTube -14 LUFS by default). |
 | `youtube-seo` | Titles, description, tags and real-timestamp chapters from a transcript. |
+| `instagram-brand-ad` | A ready-to-post Instagram ad (1080x1350 post or 1080x1920 story, PNG) for a business in its own identity, read from its Instagram account: logo, colours, fonts, real prices, phone and website from the bio. Kuwaiti-dialect copy by default; also creative variants, a services grid and a magazine cover. The original Arabic prompts are in its `prompts.md`. Reads the account through an Apify Instagram scraper and renders with the `thumbnail` skill's script. |
 | `social-post` | X/Instagram/TikTok/LinkedIn posts and threads from a video or text. |
 | `yt-dlp` | Download video, audio, subtitles and info with yt-dlp. |
 | `hypit` | Clone/produce videos with AI agents via SVML. Installed from [hypit-ai/hypit](https://github.com/hypit-ai/hypit) the official way (`npx skills add hypit-ai/hypit -g`), not stored here. |
