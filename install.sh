@@ -108,6 +108,30 @@ if git clone -q --depth 1 https://github.com/alchaincyf/huashu-art-motion.git "$
 else
   echo "could not clone alchaincyf/huashu-art-motion: skipping"
 fi
+# claude-drawing (cloveric/claude-drawing-skill): Claude paints pictures in code, no image model and no API key
+# (83 styles, numpy + Pillow, optional step-by-step GIF). Skill text is in Chinese. Installed without the example
+# images and GIFs (~150 MB); the example scripts stay. Upstream names the skill "claude绘图" and gives it a 66 KB
+# description, which would be loaded into every session, so both are replaced here.
+if git clone -q --depth 1 https://github.com/cloveric/claude-drawing-skill.git "$tmp/claude-drawing"; then
+  rm -rf "$tmp/claude-drawing/.git" ~/.claude/skills/claude-drawing
+  find "$tmp/claude-drawing/examples" -type f ! -name '*.py' -delete
+  cp -r "$tmp/claude-drawing" ~/.claude/skills/claude-drawing
+  sed -i -e '0,/^name: .*/s//name: claude-drawing/' \
+    -e '0,/^description: .*/s//description: Claude Drawing (Claude 绘图). Paint an image in Python code, stroke by stroke, with no image-generation model and no API key (numpy + Pillow only). 83 styles in lib\/ (ink wash, watercolor, oil impasto, ukiyo-e, pixel art, clay, papercut, cyberpunk, blueprint, stained glass, comic, and more), each with an example script, plus stage snapshots for a "being painted" GIF. Use when the user asks to draw, paint or illustrate a picture in code or without an image model. Skill text is in Chinese./' \
+    ~/.claude/skills/claude-drawing/SKILL.md
+  pip install -q --break-system-packages -r ~/.claude/skills/claude-drawing/requirements.txt || echo "claude-drawing: numpy/Pillow install failed"
+else
+  echo "could not clone cloveric/claude-drawing-skill: skipping"
+fi
+# vox-explainer (CK42BB/vox-explainer-skill): a Vox-style explainer film from one topic (script, voiceover, keyframes,
+# animation, music, subtitles, assembled with ffmpeg). Instructions only, no code. Every generation step is a paid
+# Atlas Cloud API call (about $3-8 per 60 s film): needs ATLASCLOUD_API_KEY and api.atlascloud.ai reachable.
+if git clone -q --depth 1 https://github.com/CK42BB/vox-explainer-skill.git "$tmp/vox-explainer"; then
+  rm -rf ~/.claude/skills/vox-explainer && mkdir -p ~/.claude/skills/vox-explainer
+  (cd "$tmp/vox-explainer" && cp -r SKILL.md LICENSE references ~/.claude/skills/vox-explainer/)
+else
+  echo "could not clone CK42BB/vox-explainer-skill: skipping"
+fi
 # solidworks-mcp skill (soheil-mp/solidworks-mcp): how to drive SOLIDWORKS through that MCP server.
 # The servers themselves are Windows-only: install them there with scripts/install-solidworks-mcp.ps1.
 if git clone -q --depth 1 https://github.com/soheil-mp/solidworks-mcp.git "$tmp/solidworks-mcp"; then
