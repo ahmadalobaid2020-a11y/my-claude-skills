@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Cairo"; font-weight: 200 1000; src: url("assets/fonts/Cairo-VF.ttf") format("truetype"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0a0f14; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; direction: rtl; font-family: "Cairo"; color: #f5f2ea;
+        background: radial-gradient(1400px 800px at 80% 10%, #16222c 0%, #0a0f14 60%, #06090c 100%); }
+      #track { position: absolute; inset: 0; }
+      .slide { position: absolute; top: 0; width: 1920px; height: 1080px; }
+      .frame { position: absolute; left: 100px; top: 190px; width: 1180px; height: 664px; border-radius: 30px; overflow: hidden;
+        border: 3px solid rgba(217, 164, 65, 0.55); background: #06090c; }
+      .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .col { position: absolute; right: 100px; top: 190px; width: 480px; height: 664px; display: flex; flex-direction: column; justify-content: center; }
+      .num { font-family: "Cairo"; font-weight: 900; font-size: 190px; line-height: 1; color: #d9a441; direction: ltr; text-align: right; }
+      .ttl { margin-top: 10px; font-weight: 900; font-size: 78px; line-height: 1.2; }
+      .rule { margin-top: 26px; width: 150px; height: 8px; border-radius: 4px; background: #d9a441; transform-origin: right center; }
+      .txt { margin-top: 30px; font-weight: 600; font-size: 42px; line-height: 1.6; color: #cdd5dc; }
+      #head { position: absolute; top: 70px; right: 100px; font-weight: 700; font-size: 34px; color: #9aa7b2; }
+      #count { position: absolute; top: 62px; left: 100px; font-weight: 900; font-size: 44px; color: #f5f2ea; direction: ltr; }
+      #count span { color: #d9a441; }
+      #dots { position: absolute; bottom: 86px; left: 0; right: 0; display: flex; justify-content: center; gap: 16px; direction: rtl; }
+      .dot { width: 18px; height: 18px; border-radius: 9px; background: #33414d; }
+      #cover video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      #cover .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,9,12,0.25) 0%, rgba(6,9,12,0.88) 62%); }
+      #cover .box { position: absolute; right: 120px; top: 270px; width: 900px; }
+      #cover .k { font-weight: 700; font-size: 40px; color: #d9a441; }
+      #cover .t { margin-top: 16px; font-weight: 900; font-size: 118px; line-height: 1.2; }
+      #cover .s { margin-top: 34px; font-weight: 700; font-size: 46px; color: #cdd5dc; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="53.5" data-width="1920" data-height="1080">
+      <div id="track">
+        <div class="slide" id="cover" style="left: 0px">
+          <video id="vcover" class="clip" muted playsinline src="assets/clips/c7.mp4" data-start="0" data-duration="3.4" data-media-start="1" data-track-index="1"></video>
+          <div class="shade"></div>
+          <div class="box">
+            <div class="k" id="cv-k">دور الشؤون القانونية في الجولات الرقابية</div>
+            <div class="t" id="cv-t">الجولة الرقابية على محطات الوقود</div>
+            <div class="s" id="cv-s">في 7 مشاهد</div>
+          </div>
+        </div>
+        <div class="slide" id="sl1" style="left: -1920px">
+          <div class="frame" id="fr1">
+            <video id="v1" class="clip" muted playsinline src="assets/clips/c1.mp4" data-start="2.6" data-duration="7.4" data-track-index="1"></video>
+          </div>
+          <div class="col">
+            <div class="num" id="n1">01</div>
+            <div class="ttl" id="t1">التحضير</div>
+            <div class="rule" id="r1"></div>
+            <div class="txt" id="x1">مراجعة بيانات المحطة ونطاق الزيارة قبل الانطلاق.</div>
+          </div>
+        </div>
+        <div class="slide" id="sl2" style="left: -3840px">
+          <div class="frame" id="fr2">
+            <video id="v2" class="clip" muted playsinline src="assets/clips/c2.mp4" data-start="9.2" data-duration="7.0" data-track-index="1"></video>
+          </div>
+          <div class="col">
+            <div class="num" id="n2">02</div>
+            <div class="ttl" id="t2">الوصول</div>
+            <div class="rule" id="r2"></div>
+            <div class="txt" id="x2">التعريف بالفريق، وطلب التراخيص والمستندات.</div>
+          </div>
+        </div>
+        <div class="slide" id="sl3" style="left: -5760px">
+          <div class="frame" id="fr3">
+            <video id="v3" class="clip" muted playsinline src="assets/clips/c3.mp4" data-start="15.4" data-duration="7.9" data-track-index="1"></video>
+          </div>
+          <div class="col">
+            <div class="num" id="n3">03</div>
+            <div class="ttl" id="t3">فحص المضخات</div>
+            <div class="rule" id="r3"></div>
+            <div class="txt" id="x3">التحقق من البطاقات والأسعار قبل تسجيل أي مخالفة.</div>
+          </div>
+        </div>
+        <div class="slide" id="sl4" style="left: -7680px">
+          <div class="frame" id="fr4">
+            <video id="v4" class="clip" muted playsinline src="assets/clips/c4.mp4" data-start="22.5" data-duration="8.8" data-track-index="1"></video>
+          </div>
+          <div class="col">
+            <div class="num" id="n4">04</div>
+            <div class="ttl" id="t4">عينة الديزل</div>
+            <div class="rule" id="r4"></div>
+            <div class="txt" id="x4">أخذ العينة وفق الإجراءات المعتمدة، وتوثيق تسلسل حيازتها.</div>
+          </div>
+        </div>
+        <div class="slide" id="sl5" style="left: -9600px">
+          <div class="frame" id="fr5">
+            <video id="v5" class="clip" muted playsinline src="assets/clips/c5.mp4" data-start="30.5" data-duration="8.1" data-track-index="1"></video>
+          </div>
+          <div class="col">
+            <div class="num" id="n5">05</div>
+            <div class="ttl" id="t5">مناقشة الملاحظات</div>
+            <div class="rule" id="r5"></div>
+            <div class="txt" id="x5">عرض الملاحظات على مدير المحطة، وتسجيل إفادته.</div>
+          </div>
+        </div>
+        <div class="slide" id="sl6" style="left: -11520px">
+          <div class="frame" id="fr6">
+            <video id="v6" class="clip" muted playsinline src="assets/clips/c6.mp4" data-start="37.8" data-duration="8.1" data-track-index="1"></video>
+          </div>
+          <div class="col">
+            <div class="num" id="n6">06</div>
+            <div class="ttl" id="t6">المحضر</div>
+            <div class="rule" id="r6"></div>
+            <div class="txt" id="x6">إثبات كل ملاحظة بدليلها، ورفع المحضر للجهة المختصة.</div>
+          </div>
+        </div>
+        <div class="slide" id="sl7" style="left: -13440px">
+          <div class="frame" id="fr7">
+            <video id="v7" class="clip" muted playsinline src="assets/clips/c7.mp4" data-start="45.1" data-duration="8.39" data-track-index="1"></video>
+          </div>
+          <div class="col">
+            <div class="num" id="n7">07</div>
+            <div class="ttl" id="t7">الرسالة</div>
+            <div class="rule" id="r7"></div>
+            <div class="txt" id="x7">سلامة الإجراء، ودقة الوصف، وربط كل مخالفة بدليلها.</div>
+          </div>
+        </div>
+      </div>
+      <div id="head">الجولة الرقابية على محطات الوقود</div>
+      <div id="count"><span id="cnum">1</span> / 7</div>
+      <div id="dots"><div class="dot" id="d0"></div><div class="dot" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div><div class="dot" id="d4"></div><div class="dot" id="d5"></div><div class="dot" id="d6"></div><div class="dot" id="d7"></div></div>
+      <audio id="vo1" src="assets/audio/v1.mp3" data-start="3.6" data-track-index="3"></audio>
+      <audio id="vo2" src="assets/audio/v2.mp3" data-start="10.2" data-track-index="2"></audio>
+      <audio id="vo3" src="assets/audio/v3.mp3" data-start="16.4" data-track-index="3"></audio>
+      <audio id="vo4" src="assets/audio/v4.mp3" data-start="23.5" data-track-index="2"></audio>
+      <audio id="vo5" src="assets/audio/v5.mp3" data-start="31.5" data-track-index="3"></audio>
+      <audio id="vo6" src="assets/audio/v6.mp3" data-start="38.8" data-track-index="2"></audio>
+      <audio id="vo7" src="assets/audio/v7.mp3" data-start="46.1" data-track-index="3"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#cv-k', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 0.15);
+      tl.fromTo('#cv-t', { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' }, 0.3);
+      tl.fromTo('#cv-s', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 0.8);
+      tl.fromTo('#vcover', { scale: 1.08 }, { scale: 1, duration: 3.4, ease: 'none' }, 0);
+      tl.fromTo('#head', { opacity: 0 }, { opacity: 0, duration: 0.01 }, 0); tl.fromTo('#count', { opacity: 0 }, { opacity: 0, duration: 0.01 }, 0);
+      tl.to('#head', { opacity: 1, duration: 0.4 }, 3.0); tl.to('#count', { opacity: 1, duration: 0.4 }, 3.0);
+      tl.set('#d0', { width: 54, backgroundColor: '#d9a441' }, 0);
+      tl.to('#track', { x: 1920, duration: 0.7, ease: 'power3.inOut' }, 2.65);
+      tl.to('#d0', { width: 18, backgroundColor: '#33414d', duration: 0.3 }, 2.8); tl.to('#d1', { width: 54, backgroundColor: '#d9a441', duration: 0.3 }, 2.8);
+      tl.set('#cnum', { textContent: '1' }, 2.95);
+      tl.fromTo('#fr1', { scale: 0.94 }, { scale: 1, duration: 0.8, ease: 'power3.out' }, 2.9);
+      tl.fromTo('#v1', { scale: 1.1 }, { scale: 1, duration: 7.2, ease: 'none' }, 2.6);
+      tl.fromTo('#n1', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 3.15);
+      tl.fromTo('#t1', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 3.35);
+      tl.fromTo('#r1', { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 3.6);
+      tl.fromTo('#x1', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 4.0);
+      tl.to('#track', { x: 3840, duration: 0.7, ease: 'power3.inOut' }, 9.25);
+      tl.to('#d1', { width: 18, backgroundColor: '#33414d', duration: 0.3 }, 9.4); tl.to('#d2', { width: 54, backgroundColor: '#d9a441', duration: 0.3 }, 9.4);
+      tl.set('#cnum', { textContent: '2' }, 9.55);
+      tl.fromTo('#fr2', { scale: 0.94 }, { scale: 1, duration: 0.8, ease: 'power3.out' }, 9.5);
+      tl.fromTo('#v2', { scale: 1.1 }, { scale: 1, duration: 6.8, ease: 'none' }, 9.2);
+      tl.fromTo('#n2', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 9.75);
+      tl.fromTo('#t2', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 9.95);
+      tl.fromTo('#r2', { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 10.2);
+      tl.fromTo('#x2', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 10.6);
+      tl.to('#track', { x: 5760, duration: 0.7, ease: 'power3.inOut' }, 15.45);
+      tl.to('#d2', { width: 18, backgroundColor: '#33414d', duration: 0.3 }, 15.6); tl.to('#d3', { width: 54, backgroundColor: '#d9a441', duration: 0.3 }, 15.6);
+      tl.set('#cnum', { textContent: '3' }, 15.75);
+      tl.fromTo('#fr3', { scale: 0.94 }, { scale: 1, duration: 0.8, ease: 'power3.out' }, 15.7);
+      tl.fromTo('#v3', { scale: 1.1 }, { scale: 1, duration: 7.7, ease: 'none' }, 15.4);
+      tl.fromTo('#n3', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 15.95);
+      tl.fromTo('#t3', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 16.15);
+      tl.fromTo('#r3', { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 16.4);
+      tl.fromTo('#x3', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 16.8);
+      tl.to('#track', { x: 7680, duration: 0.7, ease: 'power3.inOut' }, 22.55);
+      tl.to('#d3', { width: 18, backgroundColor: '#33414d', duration: 0.3 }, 22.7); tl.to('#d4', { width: 54, backgroundColor: '#d9a441', duration: 0.3 }, 22.7);
+      tl.set('#cnum', { textContent: '4' }, 22.85);
+      tl.fromTo('#fr4', { scale: 0.94 }, { scale: 1, duration: 0.8, ease: 'power3.out' }, 22.8);
+      tl.fromTo('#v4', { scale: 1.1 }, { scale: 1, duration: 8.6, ease: 'none' }, 22.5);
+      tl.fromTo('#n4', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 23.05);
+      tl.fromTo('#t4', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 23.25);
+      tl.fromTo('#r4', { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 23.5);
+      tl.fromTo('#x4', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 23.9);
+      tl.to('#track', { x: 9600, duration: 0.7, ease: 'power3.inOut' }, 30.55);
+      tl.to('#d4', { width: 18, backgroundColor: '#33414d', duration: 0.3 }, 30.7); tl.to('#d5', { width: 54, backgroundColor: '#d9a441', duration: 0.3 }, 30.7);
+      tl.set('#cnum', { textContent: '5' }, 30.85);
+      tl.fromTo('#fr5', { scale: 0.94 }, { scale: 1, duration: 0.8, ease: 'power3.out' }, 30.8);
+      tl.fromTo('#v5', { scale: 1.1 }, { scale: 1, duration: 7.9, ease: 'none' }, 30.5);
+      tl.fromTo('#n5', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 31.05);
+      tl.fromTo('#t5', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 31.25);
+      tl.fromTo('#r5', { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 31.5);
+      tl.fromTo('#x5', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 31.9);
+      tl.to('#track', { x: 11520, duration: 0.7, ease: 'power3.inOut' }, 37.85);
+      tl.to('#d5', { width: 18, backgroundColor: '#33414d', duration: 0.3 }, 38.0); tl.to('#d6', { width: 54, backgroundColor: '#d9a441', duration: 0.3 }, 38.0);
+      tl.set('#cnum', { textContent: '6' }, 38.15);
+      tl.fromTo('#fr6', { scale: 0.94 }, { scale: 1, duration: 0.8, ease: 'power3.out' }, 38.1);
+      tl.fromTo('#v6', { scale: 1.1 }, { scale: 1, duration: 7.9, ease: 'none' }, 37.8);
+      tl.fromTo('#n6', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 38.35);
+      tl.fromTo('#t6', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 38.55);
+      tl.fromTo('#r6', { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 38.8);
+      tl.fromTo('#x6', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 39.2);
+      tl.to('#track', { x: 13440, duration: 0.7, ease: 'power3.inOut' }, 45.15);
+      tl.to('#d6', { width: 18, backgroundColor: '#33414d', duration: 0.3 }, 45.3); tl.to('#d7', { width: 54, backgroundColor: '#d9a441', duration: 0.3 }, 45.3);
+      tl.set('#cnum', { textContent: '7' }, 45.45);
+      tl.fromTo('#fr7', { scale: 0.94 }, { scale: 1, duration: 0.8, ease: 'power3.out' }, 45.4);
+      tl.fromTo('#v7', { scale: 1.1 }, { scale: 1, duration: 8.6, ease: 'none' }, 45.1);
+      tl.fromTo('#n7', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }, 45.65);
+      tl.fromTo('#t7', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }, 45.85);
+      tl.fromTo('#r7', { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 46.1);
+      tl.fromTo('#x7', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 46.5);
+      window.__timelines['main'] = tl;
+    </script>
+  </body>
+</html>
