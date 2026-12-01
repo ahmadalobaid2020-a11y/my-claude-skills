@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/* Layout: one reading column on tinted paper. The sentence stage is the only raised surface;
+   colour is reserved for grammar: teal = مرفوع, orange = منصوب, violet = الناسخ. */
+:root {
+  --bg: #f1f5f3;
+  --surface: #ffffff;
+  --sunken: #e4ebe8;
+  --ink: #12292d;
+  --muted: #536568;
+  --line: #cdd8d4;
+  --raf: #0a7566;
+  --raf-soft: #d3eee8;
+  --nasb: #b3400c;
+  --nasb-soft: #fbe2d2;
+  --nasikh: #5a36b6;
+  --nasikh-soft: #e8e0fa;
+  --ok: #17734a;
+  --ok-soft: #d9f0e3;
+  --bad: #b02a1c;
+  --bad-soft: #fbe1dd;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e191b;
+    --surface: #16262a;
+    --sunken: #1d3237;
+    --ink: #e6efed;
+    --muted: #9db0b1;
+    --line: #2c444a;
+    --raf: #56d6ba;
+    --raf-soft: #12403a;
+    --nasb: #ff9a57;
+    --nasb-soft: #4a2613;
+    --nasikh: #b9a2ff;
+    --nasikh-soft: #302456;
+    --ok: #5fd69b;
+    --ok-soft: #143a28;
+    --bad: #ff8f80;
+    --bad-soft: #4a1c17;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e191b;
+  --surface: #16262a;
+  --sunken: #1d3237;
+  --ink: #e6efed;
+  --muted: #9db0b1;
+  --line: #2c444a;
+  --raf: #56d6ba;
+  --raf-soft: #12403a;
+  --nasb: #ff9a57;
+  --nasb-soft: #4a2613;
+  --nasikh: #b9a2ff;
+  --nasikh-soft: #302456;
+  --ok: #5fd69b;
+  --ok-soft: #143a28;
+  --bad: #ff8f80;
+  --bad-soft: #4a1c17;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-raf: var(--raf);
+  --color-raf-soft: var(--raf-soft);
+  --color-nasb: var(--nasb);
+  --color-nasb-soft: var(--nasb-soft);
+  --color-nasikh: var(--nasikh);
+  --color-nasikh-soft: var(--nasikh-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: "IBM Plex Sans Arabic", "Geeza Pro", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-naskh: "Amiri", "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", serif;
+  --font-display: "Reem Kufi", "IBM Plex Sans Arabic", "Geeza Pro", Tahoma, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.gutter {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2rem 4rem;
+}
+
+h1, h2, h3 { text-wrap: balance; }
+
+button { cursor: pointer; font: inherit; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--nasikh); outline-offset: 2px; border-radius: 6px; }
+
+/* Arabic sentences carry stacked diacritics: give the lines room. */
+.naskh { font-family: var(--font-naskh); line-height: 1.9; }
+
+@keyframes nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(5px); }
+  75% { transform: translateX(-5px); }
+}
+.nudge { animation: nudge 0.3s ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .nudge { animation: none; }
+}
