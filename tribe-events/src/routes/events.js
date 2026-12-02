@@ -1,6 +1,6 @@
 import express, { Router } from 'express';
 import { HttpError, tx, REGION_JOIN, REGION_NAME } from '../db.js';
-import { requireUser } from '../auth.js';
+import { requireUser, newToken } from '../auth.js';
 import { notify, audience, deleteEvent } from '../notify.js';
 import { eventText, waUrl, mapLink } from '../message.js';
 
@@ -247,7 +247,8 @@ export function eventRoutes({ db, config, now }) {
       /* an unreadable name falls back to the default */
     }
     name = [...name].filter((ch) => ch >= ' ' && ch !== '/' && ch !== String.fromCharCode(92)).join('').slice(0, 120);
-    db.prepare('INSERT OR REPLACE INTO attachments (event_id, name, mime, data) VALUES (?,?,?,?)').run(ev.id, name || 'مرفق', mime, req.body);
+    // every upload gets a fresh link, so replacing a file retires the link to the old one
+    db.prepare('INSERT OR REPLACE INTO attachments (event_id, name, mime, data, token) VALUES (?,?,?,?,?)').run(ev.id, name || 'مرفق', mime, req.body, newToken());
     res.json({ ok: true });
   });
 
@@ -281,7 +282,7 @@ export function eventRoutes({ db, config, now }) {
   r.get('/events/:id/send-list', requireUser, (req, res) => {
     const ev = ownEvent(req);
     const heading = req.query.kind === 'reminder' ? 'تذكير' : 'دعوة';
-    ev.has_attachment = !!db.prepare('SELECT 1 FROM attachments WHERE event_id = ?').get(ev.id);
+    ev.attachment_token = db.prepare('SELECT token FROM attachments WHERE event_id = ?').get(ev.id)?.token;
     const text = eventText(ev, req.user.name, config, heading);
     const ids = audience(db, ev);
     const rows = ids.length

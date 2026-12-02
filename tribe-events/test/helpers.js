@@ -60,5 +60,5 @@ export async function start(overrides = {}) {
     c.id = pending.id;
     return c;
   };
-  return { db, clock, client, owner, member, north, south, close: () => server.close() };
+  return { origin: base.slice(0, -4), db, clock, client, owner, member, north, south, close: () => server.close() };
 }

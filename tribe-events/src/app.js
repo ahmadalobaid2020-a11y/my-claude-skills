@@ -5,6 +5,7 @@ import { loadUser } from './auth.js';
 import { authRoutes } from './routes/auth.js';
 import { peopleRoutes } from './routes/people.js';
 import { eventRoutes } from './routes/events.js';
+import { shareRoutes } from './routes/share.js';
 
 export function createApp({ db, config, now = () => new Date() }) {
   const app = express();
@@ -23,6 +24,7 @@ export function createApp({ db, config, now = () => new Date() }) {
   });
   app.use('/api', loadUser(db, now), authRoutes(ctx), peopleRoutes(ctx), eventRoutes(ctx));
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'غير موجود')));
+  app.use('/a', shareRoutes(ctx));
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
