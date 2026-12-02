@@ -201,6 +201,11 @@ rm -rf "$tmp"
 # MarkItDown (microsoft/markitdown): PDF, Word, PowerPoint, Excel, images and more to Markdown (`markitdown file.pdf -o file.md`).
 # The Windows right-click menu entry is separate: scripts/install-markitdown-context-menu.ps1.
 pip install -q --break-system-packages 'markitdown[all]' || echo "markitdown install failed: skipping"
+# HandBrakeCLI (HandBrake/HandBrake): shrink or convert a video from the terminal,
+# e.g. `HandBrakeCLI -i in.mp4 -o out.mp4 --preset "Fast 1080p30"`. Debian/Ubuntu package; needs root.
+if ! command -v HandBrakeCLI >/dev/null && command -v apt-get >/dev/null && [ "$(id -u)" = 0 ]; then
+  (apt-get update -qq && apt-get install -y -qq handbrake-cli) >/dev/null 2>&1 || echo "HandBrakeCLI install failed: skipping"
+fi
 if command -v npx >/dev/null; then
   npm install -g --silent skills           # skills CLI (vercel-labs/skills)
   skills add vercel-labs/skills -g -y      # find-skills skill
@@ -256,6 +261,12 @@ if command -v npx >/dev/null; then
   # Run `agent-browser install` once to download its Chrome.
   npm install -g --silent agent-browser || echo "agent-browser install failed: skipping"
   skills add vercel-labs/agent-browser -g -y || echo "agent-browser skill install failed: skipping"
+  # Command-line forms of two open-source desktop apps (the apps themselves: scripts/install-desktop-apps.ps1).
+  # Bitwarden CLI (bitwarden/clients): `bw` reads and fills a password vault from the terminal (~100 MB).
+  #   Needs your own sign-in (`bw login`) and, in a cloud session, the Bitwarden hosts allowed in the network settings.
+  # Joplin terminal app (laurent22/joplin): `joplin` keeps Markdown notes and syncs them (~310 MB).
+  npm install -g --silent @bitwarden/cli || echo "Bitwarden CLI install failed: skipping"
+  npm install -g --silent joplin || echo "Joplin terminal app install failed: skipping"
 else
   echo "npx not found: skipping skills CLI and hypit"
 fi
