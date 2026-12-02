@@ -1,0 +1,791 @@
+const $ = (sel, el = document) => el.querySelector(sel);
+const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+const view = $('#view');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+let me = null;
+let cfg = { regions: [], mapsKey: '', timeZone: 'Asia/Riyadh' };
+
+// ---------- plumbing ----------
+async function api(method, path, body) {
+  const res = await fetch('/api' + path, {
+    method,
+    headers: method === 'GET' || method === 'DELETE' ? {} : { 'content-type': 'application/json' },
+    body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify(body ?? {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || 'تعذر الاتصال بالخادم');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+let toastTimer;
+function toast(message, isError = false) {
+  const el = $('#toast');
+  el.textContent = message;
+  el.classList.toggle('error', isError);
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), 4000);
+}
+
+// Runs an action, shows its error as a toast, and keeps the button from double-firing.
+async function run(button, fn) {
+  if (button) button.disabled = true;
+  try {
+    await fn();
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+const onSubmit = (sel, fn) =>
+  $(sel).addEventListener('submit', (e) => {
+    e.preventDefault();
+    run($('button[type=submit]', e.target), () => fn(Object.fromEntries(new FormData(e.target)), e.target));
+  });
+const onClick = (sel, fn) => $$(sel).forEach((el) => el.addEventListener('click', (e) => run(el, () => fn(el, e))));
+const go = (path) => (location.hash === '#' + path ? render() : (location.hash = path));
+
+const LOCALE = 'ar-SA-u-ca-gregory-nu-latn';
+const fmt = (iso, opts) => new Intl.DateTimeFormat(LOCALE, { timeZone: cfg.timeZone, ...opts }).format(new Date(iso));
+const fmtFull = (iso) => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtShort = (iso) => fmt(iso, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const dateTile = (iso) => `<div class="date"><b>${fmt(iso, { day: 'numeric' })}</b><span>${fmt(iso, { month: 'long' })}</span></div>`;
+// Event times are entered and shown in the app's time zone, wherever the browser is.
+function zoneOffsetMs(date, timeZone) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value]),
+  );
+  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - Math.floor(date.getTime() / 1000) * 1000;
+}
+const toInput = (iso) => {
+  const d = new Date(iso);
+  return new Date(d.getTime() + zoneOffsetMs(d, cfg.timeZone)).toISOString().slice(0, 16);
+};
+const fromInput = (value) => {
+  const naive = new Date(value + ':00Z');
+  return new Date(naive.getTime() - zoneOffsetMs(naive, cfg.timeZone)).toISOString();
+};
+const regionOptions = (selected) =>
+  `<option value="">بدون منطقة</option>` +
+  cfg.regions.map((r) => `<option value="${r.id}" ${r.id === selected ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+const phoneView = (p) => `<span class="ltr">+${esc(p)}</span>`;
+
+async function refreshMe() {
+  try {
+    me = await api('GET', '/me');
+  } catch {
+    me = null;
+  }
+  drawChrome();
+}
+
+function drawChrome() {
+  $('#who').textContent = me ? me.name : '';
+  const nav = $('#nav');
+  nav.hidden = !me;
+  if (!me) return;
+  const here = location.hash.slice(1) || '/';
+  const items = [
+    ['/', 'المناسبات', here === '/' || here.startsWith('/events')],
+    ['/people', 'الدليل', here === '/people'],
+    ['/notifications', `الإشعارات${me.unread ? ` <span class="badge">${me.unread}</span>` : ''}`, here === '/notifications'],
+    ['/me', 'حسابي', here === '/me'],
+  ];
+  if (me.role === 'owner') items.push(['/admin', 'الإدارة', here === '/admin']);
+  nav.innerHTML = items.map(([href, label, on]) => `<a href="#${href}" ${on ? 'aria-current="page"' : ''}>${label}</a>`).join('');
+}
+
+// ---------- sign in ----------
+function loginView() {
+  view.innerHTML = `
+    <form id="f" class="auth panel stack">
+      <div><h1>تسجيل الدخول</h1><p class="muted">ادخل برقم جوالك المعتمد.</p></div>
+      <div class="field"><label for="phone">رقم الجوال</label><input id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required /></div>
+      <div class="field"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="current-password" required /></div>
+      <button class="btn wide" type="submit">دخول</button>
+      <p class="muted">ليس لك حساب؟ <a href="#/register">سجّل رقمك</a>. نسيت كلمة المرور؟ اطلب رابطًا من صاحب التطبيق.</p>
+    </form>`;
+  onSubmit('#f', async (data) => {
+    await api('POST', '/auth/login', data);
+    await refreshMe();
+    const next = sessionStorage.getItem('after-login') || '/';
+    sessionStorage.removeItem('after-login');
+    go(next);
+  });
+}
+
+function registerView() {
+  view.innerHTML = `
+    <form id="f" class="auth panel stack">
+      <div><h1>تسجيل رقم جديد</h1><p class="muted">بعد التسجيل يعتمد صاحب التطبيق رقمك، ثم ترسل مناسباتك بحرية.</p></div>
+      <div class="field"><label for="name">الاسم الكامل</label><input id="name" name="name" autocomplete="name" required maxlength="80" /></div>
+      <div class="field"><label for="phone">رقم الجوال</label><input id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required /></div>
+      ${cfg.regions.length ? `<div class="field"><label for="region">المنطقة</label><select id="region" name="region_id">${regionOptions(null)}</select></div>` : ''}
+      <div class="field"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="new-password" minlength="6" required /><p class="hint">٦ أحرف على الأقل.</p></div>
+      <button class="btn wide" type="submit">سجّل</button>
+      <p class="muted">لك حساب؟ <a href="#/login">ادخل من هنا</a>.</p>
+    </form>`;
+  onSubmit('#f', async (data) => {
+    const out = await api('POST', '/auth/register', { ...data, region_id: data.region_id ? Number(data.region_id) : null });
+    if (out.status === 'active') {
+      await refreshMe();
+      toast('أنت صاحب التطبيق. ابدأ بإضافة المناطق من صفحة الإدارة');
+      return go('/admin');
+    }
+    view.innerHTML = `<div class="auth panel stack"><h1>وصل طلبك</h1><p>رقمك بانتظار اعتماد صاحب التطبيق. بعد الاعتماد ادخل برقمك وكلمة المرور.</p><a class="btn ghost" href="#/login">صفحة الدخول</a></div>`;
+  });
+}
+
+function resetView(token) {
+  view.innerHTML = `
+    <form id="f" class="auth panel stack">
+      <div><h1>اختر كلمة مرور</h1><p class="muted">هذا الرابط يعمل مرة واحدة.</p></div>
+      <div class="field"><label for="pw">كلمة المرور الجديدة</label><input id="pw" name="password" type="password" autocomplete="new-password" minlength="6" required /></div>
+      <button class="btn wide" type="submit">احفظ كلمة المرور</button>
+    </form>`;
+  onSubmit('#f', async (data) => {
+    await api('POST', '/auth/reset', { token, password: data.password });
+    toast('حُفظت كلمة المرور. ادخل الآن');
+    go('/login');
+  });
+}
+
+// ---------- events ----------
+function eventRow(ev) {
+  const past = new Date(ev.starts_at) < new Date();
+  return `
+    <a class="event ${ev.visibility} ${past ? 'past' : ''}" href="#/events/${ev.id}">
+      ${dateTile(ev.starts_at)}
+      <div class="event-body">
+        <h3>${esc(ev.title)}</h3>
+        <p class="muted">${fmt(ev.starts_at, { weekday: 'long', hour: 'numeric', minute: '2-digit' })}${ev.place_name ? '، ' + esc(ev.place_name) : ''}</p>
+        <p class="row"><span class="tag ${ev.visibility}">${ev.visibility === 'private' ? 'خاصة' : 'عامة'}</span><span class="muted">${ev.mine ? 'مناسبتك' : 'من ' + esc(ev.creator_name)}</span></p>
+      </div>
+    </a>`;
+}
+
+async function eventsView() {
+  const events = await api('GET', '/events');
+  const now = new Date();
+  const sets = {
+    upcoming: events.filter((e) => new Date(e.starts_at) >= now),
+    mine: events.filter((e) => e.mine),
+    past: events.filter((e) => new Date(e.starts_at) < now).reverse(),
+  };
+  const empty = {
+    upcoming: 'لا توجد مناسبات قادمة. أضف مناسبتك وأرسلها لمن تريد.',
+    mine: 'لم ترسل أي مناسبة بعد.',
+    past: 'لا توجد مناسبات سابقة.',
+  };
+  view.innerHTML = `
+    <div class="stack">
+      <div class="row spread"><h1>المناسبات</h1><a class="btn" href="#/events/new">مناسبة جديدة</a></div>
+      <div class="chips" role="radiogroup" aria-label="عرض">
+        <label class="chip"><input type="radio" name="tab" value="upcoming" checked />القادمة</label>
+        <label class="chip"><input type="radio" name="tab" value="mine" />مناسباتي</label>
+        <label class="chip"><input type="radio" name="tab" value="past" />السابقة</label>
+      </div>
+      <div id="rows"></div>
+    </div>`;
+  const draw = (tab) => ($('#rows').innerHTML = sets[tab].length ? sets[tab].map(eventRow).join('') : `<p class="empty">${empty[tab]}</p>`);
+  $$('input[name=tab]').forEach((el) => el.addEventListener('change', () => draw(el.value)));
+  draw('upcoming');
+}
+
+const mapEmbed = (lat, lng) =>
+  `<iframe class="map" title="موقع المناسبة على الخريطة" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${lat},${lng}&z=15&hl=ar&output=embed"></iframe>`;
+
+function reminderLabel(r) {
+  const offsets = { 60: 'قبل ساعة', 1440: 'قبل يوم', 10080: 'قبل أسبوع' };
+  return `${offsets[r.offset_minutes] || 'وقت محدد'} (${fmtShort(r.at)})${r.fired_at ? '، أُرسل' : ''}`;
+}
+
+async function eventView(id) {
+  const ev = await api('GET', `/events/${id}`);
+  view.innerHTML = `
+    <article class="stack">
+      <div class="detail-head ${ev.visibility}">
+        ${dateTile(ev.starts_at)}
+        <div><h1>${esc(ev.title)}</h1><p class="row"><span class="tag ${ev.visibility}">${ev.visibility === 'private' ? 'خاصة' : 'عامة'}</span><span class="muted">الداعي: ${esc(ev.creator_name)}</span></p></div>
+      </div>
+      ${ev.description ? `<p class="pre">${esc(ev.description)}</p>` : ''}
+      <dl class="facts panel">
+        <dt>الموعد</dt><dd>${fmtFull(ev.starts_at)}</dd>
+        ${ev.place_name ? `<dt>المكان</dt><dd>${esc(ev.place_name)}</dd>` : ''}
+      </dl>
+      ${ev.lat != null ? mapEmbed(ev.lat, ev.lng) : ''}
+      ${ev.map_link ? `<a class="btn ghost wide" target="_blank" rel="noopener" href="${esc(ev.map_link)}">افتح الموقع في خرائط Google</a>` : ''}
+      ${
+        ev.mine
+          ? `<section class="panel stack">
+              <h2>الإرسال</h2>
+              <p class="muted">${ev.visibility === 'private' ? `أُرسلت إلى ${ev.recipients.length} داخل التطبيق: ${ev.recipients.map((r) => esc(r.name)).join('، ')}` : 'أُرسلت إلى جميع الأعضاء داخل التطبيق.'}</p>
+              <a class="btn wa wide" href="#/events/${ev.id}/send">أرسل على الواتساب</a>
+              <button class="btn ghost wide" id="resend">أعد الإرسال الآن</button>
+              <p class="hint">إعادة الإرسال ترسل إشعارًا جديدًا داخل التطبيق وتفتح قائمة الواتساب من أولها.</p>
+              <h2>التذكيرات المجدولة</h2>
+              ${ev.reminders.length ? `<ul>${ev.reminders.map((r) => `<li>${reminderLabel(r)}</li>`).join('')}</ul>` : '<p class="muted">لا توجد تذكيرات. أضفها من "عدّل المناسبة".</p>'}
+            </section>`
+          : ''
+      }
+      <div class="row">
+        ${ev.mine ? `<a class="btn ghost" href="#/events/${ev.id}/edit">عدّل المناسبة</a>` : ''}
+        ${ev.can_delete ? `<button class="btn danger" id="del">احذف المناسبة</button>` : ''}
+      </div>
+    </article>`;
+  onClick('#resend', async () => {
+    await api('POST', `/events/${id}/resend`);
+    toast('أُعيد الإرسال داخل التطبيق. أكمل على الواتساب');
+    go(`/events/${id}/send`);
+  });
+  onClick('#del', async () => {
+    if (!confirm('حذف المناسبة؟ سيصل المدعوين إشعار بإلغائها.')) return;
+    await api('DELETE', `/events/${id}`);
+    toast('حُذفت المناسبة');
+    go('/');
+  });
+}
+
+// ---------- location picker ----------
+export function parseLocation(text) {
+  const t = text.trim();
+  const patterns = [/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /@(-?\d+\.\d+),(-?\d+\.\d+)/, /[?&](?:q|ll|query|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i, /^(-?\d{1,2}\.\d+)\s*[,،\s]\s*(-?\d{1,3}\.\d+)$/];
+  for (const re of patterns) {
+    const m = t.match(re);
+    if (m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180) return { lat: +m[1], lng: +m[2], map_url: '' };
+  }
+  if (/^https:\/\/\S+$/i.test(t)) return { lat: null, lng: null, map_url: t };
+  return null;
+}
+
+let mapsLoading;
+function loadMaps() {
+  mapsLoading ??= new Promise((resolve, reject) => {
+    window.__mapsReady = resolve;
+    window.gm_authFailure = () => reject(new Error('مفتاح خرائط Google غير صالح'));
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(cfg.mapsKey)}&language=ar&region=SA&libraries=places&loading=async&callback=__mapsReady`;
+    s.onerror = () => reject(new Error('تعذر تحميل خرائط Google'));
+    document.head.append(s);
+  });
+  return mapsLoading;
+}
+
+// `loc` is {lat, lng, map_url}; the picker edits it in place.
+function mountPicker(box, loc, placeInput) {
+  box.innerHTML = `
+    <div class="stack">
+      <div id="gmap-search"></div>
+      <div id="gmap" class="map" hidden></div>
+      <div id="loc-preview"></div>
+      <div class="row">
+        <button type="button" class="btn ghost small" id="here">استخدم موقعي الحالي</button>
+        <button type="button" class="btn ghost small" id="clear-loc">أزل الموقع</button>
+      </div>
+      <div class="field"><label for="paste">أو الصق رابط الموقع من خرائط Google</label><input id="paste" inputmode="url" placeholder="https://maps.app.goo.gl/..." /><p class="hint">في خرائط Google: مشاركة ← نسخ الرابط. تُقبل الإحداثيات أيضًا، مثل 24.7136, 46.6753</p></div>
+    </div>`;
+  let map, marker;
+  const set = (next) => {
+    Object.assign(loc, next);
+    const has = loc.lat != null;
+    if (map) {
+      marker.setPosition(has ? { lat: loc.lat, lng: loc.lng } : null);
+      if (has) map.panTo({ lat: loc.lat, lng: loc.lng });
+    }
+    $('#loc-preview', box).innerHTML = has
+      ? `<p class="muted">الموقع المحدد: <span class="ltr">${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}</span></p>${map ? '' : mapEmbed(loc.lat, loc.lng)}`
+      : loc.map_url
+        ? `<p class="muted">سيُرسل هذا الرابط مع الدعوة: <span class="ltr">${esc(loc.map_url)}</span></p>`
+        : `<p class="muted">لم يُحدد موقع بعد.</p>`;
+  };
+  set({});
+
+  $('#paste', box).addEventListener('change', (e) => {
+    if (!e.target.value.trim()) return;
+    const parsed = parseLocation(e.target.value);
+    if (!parsed) return toast('لم أتعرف على الرابط. الصق رابطًا يبدأ بـ https:// أو إحداثيات', true);
+    set(parsed);
+  });
+  $('#clear-loc', box).addEventListener('click', () => set({ lat: null, lng: null, map_url: '' }));
+  $('#here', box).addEventListener('click', () => {
+    if (!navigator.geolocation) return toast('المتصفح لا يدعم تحديد الموقع', true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => set({ lat: pos.coords.latitude, lng: pos.coords.longitude, map_url: '' }),
+      () => toast('لم يُسمح بتحديد الموقع. الصق رابط الموقع بدلًا منه', true),
+    );
+  });
+
+  if (!cfg.mapsKey) return;
+  loadMaps()
+    .then(async () => {
+      const el = $('#gmap', box);
+      if (!el) return;
+      el.hidden = false;
+      const start = loc.lat != null ? { lat: loc.lat, lng: loc.lng } : { lat: 24.7136, lng: 46.6753 };
+      map = new google.maps.Map(el, { center: start, zoom: loc.lat != null ? 15 : 6, streetViewControl: false, mapTypeControl: false });
+      marker = new google.maps.Marker({ map, position: loc.lat != null ? start : null });
+      map.addListener('click', (e) => set({ lat: e.latLng.lat(), lng: e.latLng.lng(), map_url: '' }));
+      set({});
+      try {
+        const search = new google.maps.places.PlaceAutocompleteElement();
+        $('#gmap-search', box).append(search);
+        search.addEventListener('gmp-select', async ({ placePrediction }) => {
+          const place = placePrediction.toPlace();
+          await place.fetchFields({ fields: ['location', 'displayName'] });
+          set({ lat: place.location.lat(), lng: place.location.lng(), map_url: '' });
+          map.setZoom(16);
+          if (placeInput && !placeInput.value) placeInput.value = place.displayName || '';
+        });
+      } catch {
+        /* the map still works by tapping when place search is unavailable */
+      }
+    })
+    .catch((e) => toast(e.message, true));
+}
+
+// ---------- event form ----------
+async function eventFormView(id) {
+  const [ev, people] = await Promise.all([id ? api('GET', `/events/${id}`) : null, api('GET', '/people')]);
+  if (ev && !ev.mine) return go(`/events/${id}`);
+  const others = people.filter((p) => p.id !== me.id);
+  const chosen = new Set(ev?.recipients?.map((r) => r.id) || []);
+  const loc = { lat: ev?.lat ?? null, lng: ev?.lng ?? null, map_url: ev?.map_url || '' };
+  const offsets = new Set((ev?.reminders || []).map((r) => r.offset_minutes).filter(Boolean));
+  const custom = (ev?.reminders || []).find((r) => !r.offset_minutes);
+  const isPrivate = ev ? ev.visibility === 'private' : true;
+
+  view.innerHTML = `
+    <form id="f" class="stack">
+      <h1>${ev ? 'تعديل المناسبة' : 'مناسبة جديدة'}</h1>
+      <section class="panel">
+        <div class="field"><label for="title">عنوان المناسبة</label><input id="title" name="title" required maxlength="120" value="${esc(ev?.title)}" placeholder="مثال: زواج فلان بن فلان" /></div>
+        <div class="field"><label for="desc">التفاصيل</label><textarea id="desc" name="description" maxlength="2000">${esc(ev?.description)}</textarea></div>
+        <div class="field"><label for="when">التاريخ والوقت</label><input id="when" name="starts_at" type="datetime-local" required value="${ev ? toInput(ev.starts_at) : ''}" /></div>
+      </section>
+      <section class="panel">
+        <h2>المكان</h2>
+        <div class="field"><label for="place">اسم المكان</label><input id="place" name="place_name" maxlength="200" value="${esc(ev?.place_name)}" placeholder="مثال: قاعة الأفراح، حي ..." /></div>
+        <div class="field" id="picker"></div>
+      </section>
+      <section class="panel stack">
+        <h2>لمن تُرسل؟</h2>
+        ${
+          ev
+            ? `<p class="muted">${isPrivate ? 'مناسبة خاصة. عدّل المستلمين من القائمة.' : 'مناسبة عامة يراها جميع الأعضاء.'}</p>`
+            : `<div class="choice">
+                <label><input type="radio" name="visibility" value="private" checked /><span><strong>خاصة</strong><span class="muted">يراها من تختارهم فقط</span></span></label>
+                <label><input type="radio" name="visibility" value="public" /><span><strong>عامة</strong><span class="muted">يراها جميع الأعضاء</span></span></label>
+              </div>`
+        }
+        <div id="recipients" class="stack" ${isPrivate ? '' : 'hidden'}>
+          ${
+            cfg.regions.length
+              ? `<div><label>مناطق كاملة</label><div class="chips">${cfg.regions.map((r) => `<label class="chip"><input type="checkbox" name="region" value="${r.id}" />${esc(r.name)}</label>`).join('')}</div><p class="hint">اختيار المنطقة يرسل لكل أعضائها الحاليين.</p></div>`
+              : ''
+          }
+          <div><label for="q">أشخاص بعينهم <span id="count" class="muted"></span></label>
+            <input id="q" type="search" placeholder="ابحث بالاسم" />
+            <div class="pick" id="pick" style="margin-top:.5rem"></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel stack">
+        <h2>التذكير</h2>
+        <div class="chips">
+          ${[[10080, 'قبل أسبوع'], [1440, 'قبل يوم'], [60, 'قبل ساعة']].map(([m, l]) => `<label class="chip"><input type="checkbox" name="offset" value="${m}" ${offsets.has(m) ? 'checked' : ''} />${l}</label>`).join('')}
+        </div>
+        <div class="field"><label for="custom">أو في وقت تحدده</label><input id="custom" name="custom" type="datetime-local" value="${custom ? toInput(custom.at) : ''}" /></div>
+        <p class="hint">عند موعد التذكير يصل إشعار للمدعوين داخل التطبيق، ويصلك تنبيه لتعيد الإرسال على الواتساب.</p>
+      </section>
+      <button class="btn wide" type="submit">${ev ? 'احفظ التعديلات' : 'أرسل المناسبة'}</button>
+    </form>`;
+
+  mountPicker($('#picker'), loc, $('#place'));
+
+  const drawPeople = () => {
+    const q = $('#q').value.trim();
+    const list = others.filter((p) => !q || p.name.includes(q));
+    $('#pick').innerHTML = list.length
+      ? list.map((p) => `<label><input type="checkbox" value="${p.id}" ${chosen.has(p.id) ? 'checked' : ''} /><span>${esc(p.name)}</span><span class="muted">${esc(p.region_name || '')}</span></label>`).join('')
+      : `<p class="muted" style="padding:.75rem">لا يوجد أحد بهذا الاسم.</p>`;
+    $('#count').textContent = chosen.size ? `(اخترت ${chosen.size})` : '';
+  };
+  $('#q').addEventListener('input', drawPeople);
+  $('#pick').addEventListener('change', (e) => {
+    const pid = Number(e.target.value);
+    e.target.checked ? chosen.add(pid) : chosen.delete(pid);
+    $('#count').textContent = chosen.size ? `(اخترت ${chosen.size})` : '';
+  });
+  drawPeople();
+  $$('input[name=visibility]').forEach((el) => el.addEventListener('change', () => ($('#recipients').hidden = el.value !== 'private')));
+
+  onSubmit('#f', async (data, form) => {
+    const reminders = $$('input[name=offset]:checked', form).map((el) => ({ offset_minutes: Number(el.value) }));
+    if (data.custom) reminders.push({ at: fromInput(data.custom) });
+    const body = {
+      title: data.title,
+      description: data.description,
+      starts_at: fromInput(data.starts_at),
+      place_name: data.place_name,
+      lat: loc.lat,
+      lng: loc.lng,
+      map_url: loc.map_url,
+      reminders,
+    };
+    const priv = ev ? isPrivate : data.visibility === 'private';
+    if (priv) {
+      body.person_ids = [...chosen];
+      body.region_ids = $$('input[name=region]:checked', form).map((el) => Number(el.value));
+    }
+    if (!ev) body.visibility = data.visibility;
+    const saved = ev ? await api('PATCH', `/events/${id}`, body) : await api('POST', '/events', body);
+    if (ev) {
+      toast('حُفظت التعديلات');
+      return go(`/events/${saved.id}`);
+    }
+    toast('أُرسلت داخل التطبيق. أكمل الإرسال على الواتساب');
+    go(`/events/${saved.id}/send`);
+  });
+}
+
+// ---------- WhatsApp send list ----------
+async function sendView(id, kind = 'invite') {
+  const [ev, list] = await Promise.all([api('GET', `/events/${id}`), api('GET', `/events/${id}/send-list?kind=${kind}`)]);
+  const done = list.recipients.filter((r) => r.sent_at).length;
+  view.innerHTML = `
+    <div class="stack">
+      <div><h1>الإرسال على الواتساب</h1><p class="muted"><a href="#/events/${id}">${esc(ev.title)}</a></p></div>
+      <div class="chips" role="radiogroup" aria-label="نص الرسالة">
+        <label class="chip"><input type="radio" name="kind" value="invite" ${kind === 'invite' ? 'checked' : ''} />نص الدعوة</label>
+        <label class="chip"><input type="radio" name="kind" value="reminder" ${kind === 'reminder' ? 'checked' : ''} />نص التذكير</label>
+      </div>
+      <section class="panel stack">
+        <p class="pre">${esc(list.text)}</p>
+        <div class="row">
+          <a class="btn wa" target="_blank" rel="noopener" href="${esc(list.share_url)}">شارك في مجموعة أو محادثة</a>
+          <button class="btn ghost" id="copy">انسخ النص</button>
+        </div>
+      </section>
+      <div class="row spread"><h2>المستلمون</h2><span class="muted" id="progress">أُرسل إلى ${done} من ${list.recipients.length}</span></div>
+      ${
+        list.recipients.length
+          ? `<div class="list">${list.recipients
+              .map(
+                (r) => `
+              <div class="item ${r.sent_at ? 'done' : ''}" data-id="${r.person_id}">
+                <div><div class="name">${esc(r.name)}</div><div class="muted">${esc(r.region_name || '')} ${phoneView(r.phone)}</div></div>
+                <div class="row">
+                  <label class="row" style="margin:0;font-weight:400"><input type="checkbox" class="mark" ${r.sent_at ? 'checked' : ''} aria-label="تم الإرسال إلى ${esc(r.name)}" />تم</label>
+                  <a class="btn wa small send" target="_blank" rel="noopener" href="${esc(r.wa_url)}">واتساب</a>
+                </div>
+              </div>`,
+              )
+              .join('')}</div>`
+          : `<p class="empty">لا يوجد مستلمون بأرقام معتمدة.</p>`
+      }
+      <p class="hint">كل زر يفتح محادثة الشخص في الواتساب والرسالة جاهزة. اضغط إرسال هناك ثم ارجع للتالي.</p>
+    </div>`;
+  $$('input[name=kind]').forEach((el) => el.addEventListener('change', () => sendView(id, el.value).catch((e) => toast(e.message, true))));
+  onClick('#copy', async () => {
+    await navigator.clipboard.writeText(list.text);
+    toast('نُسخ النص');
+  });
+  const mark = async (item, sent) => {
+    await api('POST', `/events/${id}/send-list/${item.dataset.id}`, { sent });
+    item.classList.toggle('done', sent);
+    $('.mark', item).checked = sent;
+    $('#progress').textContent = `أُرسل إلى ${$$('.item.done').length} من ${list.recipients.length}`;
+  };
+  $$('.send').forEach((a) => a.addEventListener('click', () => mark(a.closest('.item'), true).catch((e) => toast(e.message, true))));
+  $$('.mark').forEach((box) => box.addEventListener('change', () => mark(box.closest('.item'), box.checked).catch((e) => toast(e.message, true))));
+}
+
+// ---------- directory ----------
+async function peopleView() {
+  const people = await api('GET', '/people');
+  view.innerHTML = `
+    <div class="stack">
+      <h1>دليل الأرقام</h1>
+      <div class="row">
+        <input id="q" type="search" placeholder="ابحث بالاسم أو الرقم" style="flex:2;min-width:10rem" aria-label="بحث" />
+        <select id="region" style="flex:1;min-width:8rem" aria-label="المنطقة"><option value="">كل المناطق</option>${cfg.regions.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>
+      </div>
+      <div id="rows"></div>
+    </div>`;
+  const draw = () => {
+    const q = $('#q').value.trim();
+    const region = $('#region').value;
+    const digits = q.replace(/\D/g, '').replace(/^0/, '');
+    const list = people.filter((p) => (!region || String(p.region_id) === region) && (!q || p.name.includes(q) || (digits && p.phones.some((ph) => ph.includes(digits)))));
+    $('#rows').innerHTML = list.length
+      ? `<p class="muted">${list.length} شخص</p><div class="list">${list
+          .map(
+            (p) => `
+          <div class="item">
+            <div><div class="name">${esc(p.name)}${p.role === 'owner' ? ' <span class="tag">صاحب التطبيق</span>' : ''}</div>
+              <div class="muted">${esc(p.region_name || 'بدون منطقة')}</div>
+              <div>${p.phones.map((ph) => `<a href="tel:+${esc(ph)}">${phoneView(ph)}</a>`).join('، ')}</div></div>
+            ${p.phone && p.id !== me.id ? `<a class="btn wa small" target="_blank" rel="noopener" href="https://wa.me/${esc(p.phone)}">واتساب</a>` : ''}
+          </div>`,
+          )
+          .join('')}</div>`
+      : `<p class="empty">لا توجد نتائج.</p>`;
+  };
+  $('#q').addEventListener('input', draw);
+  $('#region').addEventListener('change', draw);
+  draw();
+}
+
+// ---------- notifications ----------
+async function notificationsView() {
+  const items = await api('GET', '/notifications');
+  view.innerHTML = `
+    <div class="stack">
+      <h1>الإشعارات</h1>
+      ${
+        items.length
+          ? `<div class="list">${items
+              .map((n) => {
+                const href = n.type === 'reminder_sender' ? `#/events/${n.event_id}/send/reminder` : n.type === 'account' && me.role === 'owner' ? '#/admin' : n.event_id ? `#/events/${n.event_id}` : null;
+                const inner = `<div><div class="name">${esc(n.title)}</div>${n.body ? `<div class="muted">${esc(n.body)}</div>` : ''}<div class="muted">${fmtShort(n.created_at)}</div></div>`;
+                return href ? `<a class="item ${n.read_at ? '' : 'unread'}" href="${href}">${inner}</a>` : `<div class="item ${n.read_at ? '' : 'unread'}">${inner}</div>`;
+              })
+              .join('')}</div>`
+          : `<p class="empty">لا توجد إشعارات. تظهر هنا الدعوات والتذكيرات المرسلة لك.</p>`
+      }
+    </div>`;
+  if (items.some((n) => !n.read_at)) {
+    await api('POST', '/notifications/read');
+    me.unread = 0;
+    drawChrome();
+  }
+}
+
+// ---------- my account ----------
+async function meView() {
+  await refreshMe();
+  view.innerHTML = `
+    <div class="stack">
+      <h1>حسابي</h1>
+      <form id="profile" class="panel">
+        <div class="field"><label for="name">الاسم</label><input id="name" name="name" required maxlength="80" value="${esc(me.name)}" /></div>
+        <div class="field"><label for="region">المنطقة</label><select id="region" name="region_id">${regionOptions(me.region_id)}</select></div>
+        <div class="field"><button class="btn" type="submit">احفظ</button></div>
+      </form>
+      <section class="panel stack">
+        <h2>أرقامي</h2>
+        <div class="list">${me.phones
+          .map(
+            (ph) => `
+          <div class="item">
+            <div>${phoneView(ph.phone)} <span class="muted">${ph.is_primary ? 'الأساسي' : ph.status === 'pending' ? 'بانتظار الاعتماد' : ''}</span></div>
+            <div class="row">
+              ${!ph.is_primary && ph.status === 'approved' ? `<button class="btn ghost small primary" data-id="${ph.id}">اجعله الأساسي</button>` : ''}
+              ${!ph.is_primary ? `<button class="btn danger small remove" data-id="${ph.id}">احذف</button>` : ''}
+            </div>
+          </div>`,
+          )
+          .join('')}</div>
+        <form id="add-phone" class="row">
+          <input name="phone" inputmode="tel" placeholder="رقم إضافي 05xxxxxxxx" required style="flex:1;min-width:10rem" aria-label="رقم إضافي" />
+          <button class="btn ghost" type="submit">أضف الرقم</button>
+        </form>
+        <p class="hint">الرقم الأساسي هو الذي تصله الدعوات على الواتساب. الرقم الجديد يظهر في الدليل بعد اعتماده.</p>
+      </section>
+      <button class="btn danger" id="logout">تسجيل الخروج</button>
+    </div>`;
+  onSubmit('#profile', async (data) => {
+    await api('PATCH', '/me', { name: data.name, region_id: data.region_id ? Number(data.region_id) : null });
+    toast('حُفظ');
+    await refreshMe();
+  });
+  onSubmit('#add-phone', async (data) => {
+    const out = await api('POST', '/me/phones', data);
+    toast(out.status === 'pending' ? 'أُضيف الرقم وينتظر الاعتماد' : 'أُضيف الرقم');
+    meView();
+  });
+  onClick('.primary', async (el) => {
+    await api('POST', `/me/phones/${el.dataset.id}/primary`);
+    meView();
+  });
+  onClick('.remove', async (el) => {
+    if (!confirm('حذف هذا الرقم؟')) return;
+    await api('DELETE', `/me/phones/${el.dataset.id}`);
+    meView();
+  });
+  onClick('#logout', async () => {
+    await api('POST', '/auth/logout');
+    me = null;
+    drawChrome();
+    go('/login');
+  });
+}
+
+// ---------- owner ----------
+async function adminView() {
+  if (me.role !== 'owner') return go('/');
+  cfg = await api('GET', '/config');
+  const [pending, people] = await Promise.all([api('GET', '/admin/pending'), api('GET', '/people')]);
+  view.innerHTML = `
+    <div class="stack">
+      <h1>الإدارة</h1>
+      <section class="panel stack">
+        <h2>طلبات بانتظار الاعتماد</h2>
+        ${
+          pending.accounts.length || pending.phones.length
+            ? `<div class="list">
+                ${pending.accounts.map((a) => `
+                  <div class="item"><div><div class="name">${esc(a.name)}</div><div class="muted">${esc(a.region_name || 'بدون منطقة')} ${phoneView(a.phone)}</div>${a.claim ? '<div class="muted">يطلب حسابًا على رقم أضفته أنت. تأكد أنه صاحب الرقم.</div>' : ''}</div>
+                  <div class="row"><button class="btn small approve" data-id="${a.id}">اعتمد</button><button class="btn danger small reject" data-id="${a.id}">ارفض</button></div></div>`).join('')}
+                ${pending.phones.map((ph) => `
+                  <div class="item"><div><div class="name">${esc(ph.name)}</div><div class="muted">رقم إضافي ${phoneView(ph.phone)}</div></div>
+                  <div class="row"><button class="btn small approve-phone" data-id="${ph.id}">اعتمد</button><button class="btn danger small reject-phone" data-id="${ph.id}">ارفض</button></div></div>`).join('')}
+              </div>`
+            : '<p class="muted">لا توجد طلبات.</p>'
+        }
+      </section>
+      <section class="panel stack">
+        <h2>المناطق</h2>
+        <div class="list">${cfg.regions.map((r) => `<div class="item"><span class="name">${esc(r.name)}</span><div class="row"><button class="btn ghost small rename-region" data-id="${r.id}" data-name="${esc(r.name)}">غيّر الاسم</button><button class="btn danger small del-region" data-id="${r.id}">احذف</button></div></div>`).join('') || '<p class="muted" style="padding:.75rem">أضف أول منطقة ليختارها الأعضاء عند التسجيل.</p>'}</div>
+        <form id="add-region" class="row"><input name="name" placeholder="اسم المنطقة" required maxlength="60" style="flex:1;min-width:10rem" aria-label="اسم المنطقة" /><button class="btn ghost" type="submit">أضف المنطقة</button></form>
+      </section>
+      <section class="panel">
+        <h2>أضف شخصًا</h2>
+        <form id="add-person">
+          <div class="field"><label for="pname">الاسم</label><input id="pname" name="name" required maxlength="80" /></div>
+          <div class="field"><label for="pphone">رقم الجوال</label><input id="pphone" name="phone" inputmode="tel" required placeholder="05xxxxxxxx" /></div>
+          <div class="field"><label for="pregion">المنطقة</label><select id="pregion" name="region_id">${regionOptions(null)}</select></div>
+          <div class="field"><button class="btn" type="submit">أضف إلى الدليل</button></div>
+          <p class="hint">يظهر في الدليل فورًا وتصله الدعوات على الواتساب. ليدخل التطبيق أرسل له "رابط الدخول".</p>
+        </form>
+      </section>
+      <section class="panel stack">
+        <h2>كل الأشخاص (${people.length})</h2>
+        <input id="q" type="search" placeholder="ابحث بالاسم" aria-label="بحث" />
+        <div id="people"></div>
+      </section>
+    </div>`;
+
+  const drawPeople = () => {
+    const q = $('#q').value.trim();
+    $('#people').innerHTML = `<div class="list">${people
+      .filter((p) => !q || p.name.includes(q))
+      .map(
+        (p) => `
+        <div class="item" data-id="${p.id}">
+          <div><div class="name">${esc(p.name)}</div><div class="muted">${esc(p.region_name || 'بدون منطقة')} ${p.phone ? phoneView(p.phone) : ''} ${p.has_account ? '' : '، بلا حساب'}</div></div>
+          ${p.role === 'owner' ? '<span class="tag">أنت</span>' : `<div class="row"><select class="set-region" aria-label="منطقة ${esc(p.name)}" style="width:auto;min-height:2.25rem">${regionOptions(p.region_id)}</select><button class="btn ghost small link">رابط الدخول</button><button class="btn danger small del-person">احذف</button></div>`}
+        </div>`,
+      )
+      .join('')}</div>`;
+    onClick('.link', async (el) => {
+      const out = await api('POST', `/admin/people/${el.closest('.item').dataset.id}/reset-link`);
+      window.open(out.wa_url, '_blank', 'noopener');
+      toast('الرابط جاهز في الواتساب. يعمل مرة واحدة ولمدة ٢٤ ساعة');
+    });
+    onClick('.del-person', async (el) => {
+      if (!confirm('حذف هذا الشخص وأرقامه ومناسباته؟')) return;
+      await api('DELETE', `/admin/people/${el.closest('.item').dataset.id}`);
+      adminView();
+    });
+    $$('.set-region').forEach((sel) =>
+      sel.addEventListener('change', () =>
+        run(null, async () => {
+          await api('PATCH', `/admin/people/${sel.closest('.item').dataset.id}`, { region_id: sel.value ? Number(sel.value) : null });
+          toast('تغيّرت المنطقة');
+        }),
+      ),
+    );
+  };
+  $('#q').addEventListener('input', drawPeople);
+  drawPeople();
+
+  const act = (sel, method, path, ask) =>
+    onClick(sel, async (el) => {
+      if (ask && !confirm(ask)) return;
+      await api(method, path(el.dataset.id));
+      adminView();
+    });
+  act('.approve', 'POST', (id) => `/admin/people/${id}/approve`);
+  act('.reject', 'POST', (id) => `/admin/people/${id}/reject`, 'رفض هذا الطلب؟');
+  act('.approve-phone', 'POST', (id) => `/admin/phones/${id}/approve`);
+  act('.reject-phone', 'DELETE', (id) => `/admin/phones/${id}`, 'رفض هذا الرقم؟');
+  act('.del-region', 'DELETE', (id) => `/admin/regions/${id}`, 'حذف المنطقة؟ يبقى أعضاؤها بدون منطقة.');
+  onClick('.rename-region', async (el) => {
+    const name = prompt('الاسم الجديد للمنطقة', el.dataset.name);
+    if (!name) return;
+    await api('PATCH', `/admin/regions/${el.dataset.id}`, { name });
+    adminView();
+  });
+  onSubmit('#add-region', async (data) => {
+    await api('POST', '/admin/regions', data);
+    adminView();
+  });
+  onSubmit('#add-person', async (data) => {
+    await api('POST', '/admin/people', { ...data, region_id: data.region_id ? Number(data.region_id) : null });
+    toast('أُضيف إلى الدليل');
+    adminView();
+  });
+}
+
+// ---------- router ----------
+const routes = [
+  [/^\/login$/, loginView, true],
+  [/^\/register$/, registerView, true],
+  [/^\/reset\/([a-f0-9]+)$/, resetView, true],
+  [/^\/$/, eventsView],
+  [/^\/events\/new$/, () => eventFormView(null)],
+  [/^\/events\/(\d+)$/, eventView],
+  [/^\/events\/(\d+)\/edit$/, eventFormView],
+  [/^\/events\/(\d+)\/send(?:\/(reminder))?$/, sendView],
+  [/^\/people$/, peopleView],
+  [/^\/notifications$/, notificationsView],
+  [/^\/me$/, meView],
+  [/^\/admin$/, adminView],
+];
+
+async function render() {
+  const path = location.hash.slice(1) || '/';
+  for (const [re, fn, open] of routes) {
+    const m = path.match(re);
+    if (!m) continue;
+    if (!open && !me) {
+      sessionStorage.setItem('after-login', path);
+      return go('/login');
+    }
+    drawChrome();
+    try {
+      await fn(...m.slice(1));
+    } catch (e) {
+      if (e.status === 401) {
+        me = null;
+        return go('/login');
+      }
+      view.innerHTML = `<div class="empty"><p>${esc(e.message)}</p><p><a href="#/">ارجع إلى المناسبات</a></p></div>`;
+    }
+    view.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    return;
+  }
+  go('/');
+}
+
+window.addEventListener('hashchange', render);
+(async () => {
+  try {
+    cfg = await api('GET', '/config');
+  } catch {
+    /* defaults are enough to show the sign-in page */
+  }
+  await refreshMe();
+  render();
+  setInterval(() => me && !document.hidden && refreshMe(), 60_000);
+})();
