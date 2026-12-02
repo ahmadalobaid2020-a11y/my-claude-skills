@@ -55,7 +55,7 @@ const LOCALE = 'ar-SA-u-ca-gregory-nu-latn';
 const fmt = (iso, opts) => new Intl.DateTimeFormat(LOCALE, { timeZone: cfg.timeZone, ...opts }).format(new Date(iso));
 const fmtFull = (iso) => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const fmtShort = (iso) => fmt(iso, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-const dateTile = (iso) => `<div class="date"><b>${fmt(iso, { day: 'numeric' })}</b><span>${fmt(iso, { month: 'long' })}</span></div>`;
+const dateTile = (iso) => `<div class="date"><b>${fmt(iso, { day: 'numeric' })}</b><span>${fmt(iso, { weekday: 'long' })}</span></div>`;
 // "اليوم", "غدًا", "بعد ٣ أيام": whole days from today in the app's time zone.
 const dayNumber = (d) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: cfg.timeZone }).format(d)) / 864e5;
 function untilLabel(iso) {
@@ -235,7 +235,7 @@ function eventRow(ev, lead = false) {
       ${dateTile(ev.starts_at)}
       <div class="event-body">
         <h3>${esc(ev.title)}</h3>
-        <p class="muted">${fmt(ev.starts_at, { weekday: 'long', hour: 'numeric', minute: '2-digit' })}${ev.place_name ? '، ' + esc(ev.place_name) : ''}</p>
+        <p class="muted">${fmt(ev.starts_at, { hour: 'numeric', minute: '2-digit' })}${ev.place_name ? '، ' + esc(ev.place_name) : ''}</p>
         <p class="row">${visTag(ev)}<span class="muted">${from}</span>${past ? '' : `<span class="until">${untilLabel(ev.starts_at)}</span>`}</p>
       </div>
     </a>`;
@@ -265,7 +265,21 @@ async function eventsView() {
       </div>
       <div id="rows"></div>
     </div>`;
-  const draw = (tab) => ($('#rows').innerHTML = sets[tab].length ? sets[tab].map((e, i) => eventRow(e, tab === 'upcoming' && i === 0)).join('') : `<p class="empty">${empty[tab]}</p>`);
+  // The nearest event leads; the rest run as a timeline under month headings.
+  const draw = (tab) => {
+    const list = sets[tab];
+    if (!list.length) return ($('#rows').innerHTML = `<p class="empty">${empty[tab]}</p>`);
+    let month = '';
+    $('#rows').innerHTML = list
+      .map((e, i) => {
+        if (tab === 'upcoming' && i === 0) return eventRow(e, true);
+        const m = fmt(e.starts_at, { month: 'long', year: 'numeric' });
+        const head = m === month ? '' : `<h2 class="month">${m}</h2>`;
+        month = m;
+        return head + eventRow(e);
+      })
+      .join('');
+  };
   $$('input[name=tab]').forEach((el) => el.addEventListener('change', () => draw(el.value)));
   draw('upcoming');
 }
