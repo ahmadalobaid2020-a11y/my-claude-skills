@@ -11,7 +11,7 @@ const config = {
   ownerPhone: env.OWNER_PHONE || '',
   cc: env.DEFAULT_COUNTRY_CODE || '966',
   timeZone: env.TIMEZONE || 'Asia/Riyadh',
-  baseUrl: (env.BASE_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, ''),
+  baseUrl: (env.BASE_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/+$/, ''),
   mapsKey: env.GOOGLE_MAPS_API_KEY || '',
 };
 const dbPath = env.DB_PATH || 'data/tribe.db';

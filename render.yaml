@@ -1,0 +1,16 @@
+# One-click trial deploy of tribe-events/ on Render (free plan: data resets when the service restarts).
+services:
+  - type: web
+    name: tribe-events
+    runtime: node
+    plan: free
+    rootDir: tribe-events
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DEFAULT_COUNTRY_CODE
+        value: "966"
+      - key: TIMEZONE
+        value: Asia/Riyadh
