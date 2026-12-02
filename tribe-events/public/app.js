@@ -56,6 +56,16 @@ const fmt = (iso, opts) => new Intl.DateTimeFormat(LOCALE, { timeZone: cfg.timeZ
 const fmtFull = (iso) => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const fmtShort = (iso) => fmt(iso, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const dateTile = (iso) => `<div class="date"><b>${fmt(iso, { day: 'numeric' })}</b><span>${fmt(iso, { month: 'long' })}</span></div>`;
+// "اليوم", "غدًا", "بعد ٣ أيام": whole days from today in the app's time zone.
+const dayNumber = (d) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: cfg.timeZone }).format(d)) / 864e5;
+function untilLabel(iso) {
+  const when = new Date(iso);
+  if (when < new Date()) return 'انتهت';
+  const n = dayNumber(when) - dayNumber(new Date());
+  return n === 0 ? 'اليوم' : n === 1 ? 'غدًا' : n === 2 ? 'بعد يومين' : n <= 10 ? `بعد ${n} أيام` : `بعد ${n} يومًا`;
+}
+const avatar = (name) => `<span class="avatar c${[...name].reduce((a, c) => a + c.codePointAt(0), 0) % 4}" aria-hidden="true">${esc([...name.trim()][0] || '')}</span>`;
+const visTag = (ev) => `<span class="tag ${ev.visibility}">${ev.visibility === 'private' ? 'خاصة' : 'عامة'}</span>`;
 // Event times are entered and shown in the app's time zone, wherever the browser is.
 function zoneOffsetMs(date, timeZone) {
   const parts = Object.fromEntries(
@@ -129,25 +139,36 @@ function drawChrome() {
   if (!me) return;
   const here = location.hash.slice(1) || '/';
   const items = [
-    ['/', 'المناسبات', here === '/' || here.startsWith('/events')],
-    ['/people', 'الدليل', here === '/people'],
-    ['/notifications', `الإشعارات${me.unread ? ` <span class="badge">${me.unread}</span>` : ''}`, here === '/notifications'],
-    ['/me', 'حسابي', here === '/me'],
+    ['/', 'المناسبات', here === '/' || here.startsWith('/events'), '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
+    ['/people', 'الدليل', here === '/people', '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 5.2a3.5 3.5 0 0 1 0 6.6M18.5 14.9c1.7.8 2.7 2.4 3 5.1"/>'],
+    ['/notifications', `الإشعارات${me.unread ? ` <span class="badge">${me.unread}</span>` : ''}`, here === '/notifications', '<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 21h4"/>'],
+    ['/me', 'حسابي', here === '/me', '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>'],
   ];
-  if (me.role === 'owner') items.push(['/admin', 'الإدارة', here === '/admin']);
-  nav.innerHTML = items.map(([href, label, on]) => `<a href="#${href}" ${on ? 'aria-current="page"' : ''}>${label}</a>`).join('');
+  if (me.role === 'owner') items.push(['/admin', 'الإدارة', here === '/admin', '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>']);
+  nav.innerHTML = items
+    .map(([href, label, on, icon]) => `<a href="#${href}" ${on ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${label}</span></a>`)
+    .join('');
 }
 
 // ---------- sign in ----------
+const authShell = (inner) => `
+  <div class="auth-page">
+    <header class="hero">
+      <p class="hero-name">دليل عالقة</p>
+      <p class="hero-line">أرقام الجماعة ومناسباتهم في مكان واحد.</p>
+      <div class="hero-cloth" aria-hidden="true"></div>
+    </header>
+    <div class="auth-sheet">${inner}</div>
+  </div>`;
 function loginView() {
-  view.innerHTML = `
+  view.innerHTML = authShell(`
     <form id="f" class="auth panel stack">
       <div><h1>تسجيل الدخول</h1><p class="muted">ادخل برقم جوالك المعتمد.</p></div>
       <div class="field"><label for="phone">رقم الجوال</label><input id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required /></div>
       <div class="field"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="current-password" required /></div>
       <button class="btn wide" type="submit">دخول</button>
       <p class="muted">ليس لك حساب؟ <a href="#/register">سجّل رقمك</a>. نسيت كلمة المرور؟ اطلب رابطًا من صاحب التطبيق.</p>
-    </form>`;
+    </form>`);
   onSubmit('#f', async (data) => {
     await api('POST', '/auth/login', data);
     await refreshMe();
@@ -158,7 +179,7 @@ function loginView() {
 }
 
 function registerView() {
-  view.innerHTML = `
+  view.innerHTML = authShell(`
     <form id="f" class="auth panel stack">
       <div><h1>تسجيل رقم جديد</h1><p class="muted">بعد التسجيل يعتمد صاحب التطبيق رقمك، ثم ترسل مناسباتك بحرية.</p></div>
       <div class="field"><label for="name">الاسم الكامل</label><input id="name" name="name" autocomplete="name" required maxlength="80" /></div>
@@ -167,7 +188,7 @@ function registerView() {
       <div class="field"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="new-password" minlength="6" required /><p class="hint">٦ أحرف على الأقل.</p></div>
       <button class="btn wide" type="submit">سجّل</button>
       <p class="muted">لك حساب؟ <a href="#/login">ادخل من هنا</a>.</p>
-    </form>`;
+    </form>`);
   bindRegionPickers();
   onSubmit('#f', async (data, form) => {
     const box = $('.region-picker', form);
@@ -177,17 +198,17 @@ function registerView() {
       toast('أنت صاحب التطبيق. من هنا تعتمد الطلبات وتدير المناطق');
       return go('/admin');
     }
-    view.innerHTML = `<div class="auth panel stack"><h1>وصل طلبك</h1><p>رقمك بانتظار اعتماد صاحب التطبيق. بعد الاعتماد ادخل برقمك وكلمة المرور.</p><a class="btn ghost" href="#/login">صفحة الدخول</a></div>`;
+    view.innerHTML = authShell(`<div class="auth panel stack"><h1>وصل طلبك</h1><p>رقمك بانتظار اعتماد صاحب التطبيق. بعد الاعتماد ادخل برقمك وكلمة المرور.</p><a class="btn ghost" href="#/login">صفحة الدخول</a></div>`);
   });
 }
 
 function resetView(token) {
-  view.innerHTML = `
+  view.innerHTML = authShell(`
     <form id="f" class="auth panel stack">
       <div><h1>اختر كلمة مرور</h1><p class="muted">هذا الرابط يعمل مرة واحدة.</p></div>
       <div class="field"><label for="pw">كلمة المرور الجديدة</label><input id="pw" name="password" type="password" autocomplete="new-password" minlength="6" required /></div>
       <button class="btn wide" type="submit">احفظ كلمة المرور</button>
-    </form>`;
+    </form>`);
   onSubmit('#f', async (data) => {
     await api('POST', '/auth/reset', { token, password: data.password });
     toast('حُفظت كلمة المرور. ادخل الآن');
@@ -196,15 +217,26 @@ function resetView(token) {
 }
 
 // ---------- events ----------
-function eventRow(ev) {
+function eventRow(ev, lead = false) {
   const past = new Date(ev.starts_at) < new Date();
+  const from = ev.mine ? 'مناسبتك' : 'من ' + esc(ev.creator_name);
+  if (lead)
+    return `
+    <a class="invite" href="#/events/${ev.id}">
+      <div class="invite-body">
+        <p class="row">${visTag(ev)}<span class="until">${untilLabel(ev.starts_at)}</span></p>
+        <h3>${esc(ev.title)}</h3>
+        <p class="invite-when">${fmtFull(ev.starts_at)}</p>
+        <p class="invite-meta">${ev.place_name ? esc(ev.place_name) + '، ' : ''}${from}</p>
+      </div>
+    </a>`;
   return `
     <a class="event ${ev.visibility} ${past ? 'past' : ''}" href="#/events/${ev.id}">
       ${dateTile(ev.starts_at)}
       <div class="event-body">
         <h3>${esc(ev.title)}</h3>
         <p class="muted">${fmt(ev.starts_at, { weekday: 'long', hour: 'numeric', minute: '2-digit' })}${ev.place_name ? '، ' + esc(ev.place_name) : ''}</p>
-        <p class="row"><span class="tag ${ev.visibility}">${ev.visibility === 'private' ? 'خاصة' : 'عامة'}</span><span class="muted">${ev.mine ? 'مناسبتك' : 'من ' + esc(ev.creator_name)}</span></p>
+        <p class="row">${visTag(ev)}<span class="muted">${from}</span>${past ? '' : `<span class="until">${untilLabel(ev.starts_at)}</span>`}</p>
       </div>
     </a>`;
 }
@@ -224,15 +256,16 @@ async function eventsView() {
   };
   view.innerHTML = `
     <div class="stack">
+      <p class="greet">حيّاك الله، ${esc(me.name)}</p>
       <div class="row spread"><h1>المناسبات</h1><a class="btn" href="#/events/new">مناسبة جديدة</a></div>
-      <div class="chips" role="radiogroup" aria-label="عرض">
+      <div class="chips seg" role="radiogroup" aria-label="عرض">
         <label class="chip"><input type="radio" name="tab" value="upcoming" checked />القادمة</label>
         <label class="chip"><input type="radio" name="tab" value="mine" />مناسباتي</label>
         <label class="chip"><input type="radio" name="tab" value="past" />السابقة</label>
       </div>
       <div id="rows"></div>
     </div>`;
-  const draw = (tab) => ($('#rows').innerHTML = sets[tab].length ? sets[tab].map(eventRow).join('') : `<p class="empty">${empty[tab]}</p>`);
+  const draw = (tab) => ($('#rows').innerHTML = sets[tab].length ? sets[tab].map((e, i) => eventRow(e, tab === 'upcoming' && i === 0)).join('') : `<p class="empty">${empty[tab]}</p>`);
   $$('input[name=tab]').forEach((el) => el.addEventListener('change', () => draw(el.value)));
   draw('upcoming');
 }
@@ -249,15 +282,15 @@ async function eventView(id) {
   const ev = await api('GET', `/events/${id}`);
   view.innerHTML = `
     <article class="stack">
-      <div class="detail-head ${ev.visibility}">
-        ${dateTile(ev.starts_at)}
-        <div><h1>${esc(ev.title)}</h1><p class="row"><span class="tag ${ev.visibility}">${ev.visibility === 'private' ? 'خاصة' : 'عامة'}</span><span class="muted">الداعي: ${esc(ev.creator_name)}</span></p></div>
-      </div>
-      ${ev.description ? `<p class="pre">${esc(ev.description)}</p>` : ''}
-      <dl class="facts panel">
-        <dt>الموعد</dt><dd>${fmtFull(ev.starts_at)}</dd>
-        ${ev.place_name ? `<dt>المكان</dt><dd>${esc(ev.place_name)}</dd>` : ''}
-      </dl>
+      <header class="invite">
+        <div class="invite-body">
+          <p class="row">${visTag(ev)}<span class="until">${untilLabel(ev.starts_at)}</span></p>
+          <h1>${esc(ev.title)}</h1>
+          <p class="invite-when">${fmtFull(ev.starts_at)}</p>
+          <p class="invite-meta">${ev.place_name ? esc(ev.place_name) + '، ' : ''}الداعي: ${esc(ev.creator_name)}</p>
+        </div>
+      </header>
+      ${ev.description ? `<p class="pre panel">${esc(ev.description)}</p>` : ''}
       ${ev.lat != null ? mapEmbed(ev.lat, ev.lng) : ''}
       ${ev.map_link ? `<a class="btn ghost wide" target="_blank" rel="noopener" href="${esc(ev.map_link)}">افتح الموقع في خرائط Google</a>` : ''}
       ${
@@ -518,7 +551,7 @@ async function sendView(id, kind = 'invite') {
   view.innerHTML = `
     <div class="stack">
       <div><h1>الإرسال على الواتساب</h1><p class="muted"><a href="#/events/${id}">${esc(ev.title)}</a></p></div>
-      <div class="chips" role="radiogroup" aria-label="نص الرسالة">
+      <div class="chips seg" role="radiogroup" aria-label="نص الرسالة">
         <label class="chip"><input type="radio" name="kind" value="invite" ${kind === 'invite' ? 'checked' : ''} />نص الدعوة</label>
         <label class="chip"><input type="radio" name="kind" value="reminder" ${kind === 'reminder' ? 'checked' : ''} />نص التذكير</label>
       </div>
@@ -587,9 +620,9 @@ async function peopleView() {
           .map(
             (p) => `
           <div class="item">
-            <div><div class="name">${esc(p.name)}${p.role === 'owner' ? ' <span class="tag">صاحب التطبيق</span>' : ''}</div>
+            <div class="person">${avatar(p.name)}<div><div class="name">${esc(p.name)}${p.role === 'owner' ? ' <span class="tag">صاحب التطبيق</span>' : ''}</div>
               <div class="muted">${esc(p.region_name || 'بدون منطقة')}</div>
-              <div>${p.phones.map((ph) => `<a href="tel:+${esc(ph)}">${phoneView(ph)}</a>`).join('، ')}</div></div>
+              <div>${p.phones.map((ph) => `<a href="tel:+${esc(ph)}">${phoneView(ph)}</a>`).join('، ')}</div></div></div>
             ${p.phone && p.id !== me.id ? `<a class="btn wa small" target="_blank" rel="noopener" href="https://wa.me/${esc(p.phone)}">واتساب</a>` : ''}
           </div>`,
           )
