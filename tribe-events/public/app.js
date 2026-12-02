@@ -222,7 +222,7 @@ function eventRow(ev, lead = false) {
   const from = ev.mine ? 'مناسبتك' : 'من ' + esc(ev.creator_name);
   if (lead)
     return `
-    <a class="invite" href="#/events/${ev.id}">
+    <a class="invite ${ev.visibility}" href="#/events/${ev.id}">
       <div class="invite-body">
         <p class="row">${visTag(ev)}<span class="until">${untilLabel(ev.starts_at)}</span></p>
         <h3>${esc(ev.title)}</h3>
@@ -282,7 +282,7 @@ async function eventView(id) {
   const ev = await api('GET', `/events/${id}`);
   view.innerHTML = `
     <article class="stack">
-      <header class="invite">
+      <header class="invite ${ev.visibility}">
         <div class="invite-body">
           <p class="row">${visTag(ev)}<span class="until">${untilLabel(ev.starts_at)}</span></p>
           <h1>${esc(ev.title)}</h1>
