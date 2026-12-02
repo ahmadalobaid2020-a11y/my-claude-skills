@@ -752,6 +752,16 @@ async function meView() {
         </form>
         <p class="hint">الرقم الأساسي هو الذي تصله الدعوات على الواتساب. الرقم الجديد يظهر في الدليل بعد اعتماده.</p>
       </section>
+      ${
+        matchMedia('(display-mode: standalone)').matches || navigator.standalone
+          ? ''
+          : `<section class="panel stack">
+              <h2>ثبّت التطبيق على جوالك</h2>
+              <p><strong>آيفون:</strong> افتح هذه الصفحة في Safari، اضغط زر المشاركة، ثم "إضافة إلى الشاشة الرئيسية".</p>
+              <p><strong>أندرويد:</strong> في Chrome افتح القائمة (النقاط الثلاث)، ثم "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".</p>
+              <p class="hint">بعدها يفتح التطبيق من أيقونته بملء الشاشة، وتبقى مسجلًا دخولك.</p>
+            </section>`
+      }
       <button class="btn danger" id="logout">تسجيل الخروج</button>
     </div>`;
   bindRegionPickers();
