@@ -1,9 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 
 const SCHEMA = `
+-- parent_id NULL: a main region. Otherwise a governorate inside that region.
 CREATE TABLE IF NOT EXISTS regions (
   id INTEGER PRIMARY KEY,
-  name TEXT NOT NULL UNIQUE
+  name TEXT NOT NULL,
+  parent_id INTEGER REFERENCES regions(id) ON DELETE CASCADE
 );
 -- status: is the person in the directory. account: can the person sign in.
 CREATE TABLE IF NOT EXISTS people (
@@ -83,9 +85,42 @@ export function openDb(path = ':memory:') {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA foreign_keys = ON;');
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
+  migrateRegions(db);
   db.exec(SCHEMA);
   return db;
 }
+
+// Databases created before governorates existed have a flat regions table
+// with a unique name. Rebuild it so a governorate may share its region's name.
+function migrateRegions(db) {
+  const cols = db.prepare("SELECT name FROM pragma_table_info('regions')").all();
+  if (!cols.length || cols.some((c) => c.name === 'parent_id')) return;
+  db.exec(`PRAGMA foreign_keys = OFF;
+    BEGIN;
+    CREATE TABLE regions_new (id INTEGER PRIMARY KEY, name TEXT NOT NULL, parent_id INTEGER REFERENCES regions(id) ON DELETE CASCADE);
+    INSERT INTO regions_new (id, name) SELECT id, name FROM regions;
+    DROP TABLE regions;
+    ALTER TABLE regions_new RENAME TO regions;
+    COMMIT;
+    PRAGMA foreign_keys = ON;`);
+}
+
+// Fills a brand-new database with the Saudi regions. Does nothing once anyone has registered.
+export function seedRegions(db, data) {
+  if (db.prepare('SELECT 1 FROM regions').get() || db.prepare('SELECT 1 FROM people').get()) return false;
+  tx(db, () => {
+    const ins = db.prepare('INSERT INTO regions (name, parent_id) VALUES (?, ?)');
+    for (const [region, governorates] of Object.entries(data)) {
+      const id = ins.run(region, null).lastInsertRowid;
+      for (const g of governorates) ins.run(g, id);
+    }
+  });
+  return true;
+}
+
+// For queries over "people p": the region as "region، governorate".
+export const REGION_JOIN = 'LEFT JOIN regions r ON r.id = p.region_id LEFT JOIN regions pr ON pr.id = r.parent_id';
+export const REGION_NAME = "CASE WHEN pr.id IS NULL THEN r.name ELSE pr.name || '، ' || r.name END AS region_name";
 
 export function tx(db, fn) {
   db.exec('BEGIN');

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { HttpError, tx } from '../db.js';
+import { HttpError, tx, REGION_JOIN, REGION_NAME } from '../db.js';
 import { requireUser } from '../auth.js';
 import { notify, audience, deleteEvent } from '../notify.js';
 import { eventText, waUrl, mapLink } from '../message.js';
@@ -70,7 +70,11 @@ export function eventRoutes({ db, config, now }) {
     const regionIds = Array.isArray(body.region_ids) ? body.region_ids.map(Number) : [];
     const approved = db.prepare("SELECT 1 FROM people WHERE id = ? AND status = 'approved'");
     for (const id of personIds) if (approved.get(id)) ids.add(id);
-    const inRegion = db.prepare("SELECT id FROM people WHERE region_id = ? AND status = 'approved'");
+    // a main region stands for everyone in it and in its governorates
+    const inRegion = db.prepare(
+      `SELECT id FROM people WHERE status = 'approved'
+          AND (region_id = ?1 OR region_id IN (SELECT id FROM regions WHERE parent_id = ?1))`,
+    );
     for (const rid of regionIds) for (const p of inRegion.all(rid)) ids.add(p.id);
     ids.delete(creatorId);
     return [...ids];
@@ -239,11 +243,11 @@ export function eventRoutes({ db, config, now }) {
     const rows = ids.length
       ? db
           .prepare(
-            `SELECT p.id AS person_id, p.name, r.name AS region_name, m.sent_at,
+            `SELECT p.id AS person_id, p.name, ${REGION_NAME}, m.sent_at,
                     (SELECT phone FROM phones WHERE person_id = p.id AND status = 'approved' ORDER BY is_primary DESC, id LIMIT 1) AS phone
-               FROM people p LEFT JOIN regions r ON r.id = p.region_id
+               FROM people p ${REGION_JOIN}
                LEFT JOIN wa_marks m ON m.person_id = p.id AND m.event_id = ?
-              WHERE p.id IN (${ids.map(() => '?').join(',')}) ORDER BY r.name, p.name`,
+              WHERE p.id IN (${ids.map(() => '?').join(',')}) ORDER BY region_name, p.name`,
           )
           .all(ev.id, ...ids)
       : [];
