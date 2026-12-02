@@ -82,7 +82,8 @@ CREATE TABLE IF NOT EXISTS attachments (
   event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   mime TEXT NOT NULL,
-  data BLOB NOT NULL
+  data BLOB NOT NULL,
+  token TEXT -- whoever holds it may open the file without signing in
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_person ON notifications(person_id, id);
 CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(fired_at, at);
@@ -94,6 +95,8 @@ export function openDb(path = ':memory:') {
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   migrateRegions(db);
   db.exec(SCHEMA);
+  // attachments saved before share links existed get the column; they get a link when re-uploaded
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('attachments') WHERE name = 'token'").get()) db.exec('ALTER TABLE attachments ADD COLUMN token TEXT');
   return db;
 }
 

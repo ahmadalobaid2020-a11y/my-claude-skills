@@ -66,3 +66,34 @@ test('deleting the event removes its attachment', async () => {
   assert.equal(s.db.prepare('SELECT COUNT(*) AS n FROM attachments').get().n, 0);
   s.close();
 });
+
+test('the WhatsApp text carries a secret link that opens the attachment without signing in', async () => {
+  const { s, salem, ev, path } = await cast();
+  const linkIn = async () => (await salem.get(`/events/${ev.id}/send-list`)).body.text.match(/http:\/\/app\.test(\/a\/[a-f0-9]{64})/)?.[1];
+  assert.equal(await linkIn(), undefined);
+
+  await salem.upload(path, PNG, 'image/png', 'card.png');
+  const link = await linkIn();
+  assert.ok(link);
+  // no cookie at all: a guest who got the message
+  const page = await fetch(s.origin + link);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /og:image/);
+  assert.ok(html.includes('زواج'));
+  const file = await fetch(s.origin + link + '/file');
+  assert.equal(file.headers.get('content-type'), 'image/png');
+  assert.ok(Buffer.from(await file.arrayBuffer()).equals(PNG));
+  // the rest of the event stays behind the sign-in
+  assert.equal((await s.client().get(`/events/${ev.id}`)).status, 401);
+  assert.equal((await fetch(s.origin + '/a/' + 'a'.repeat(64))).status, 404);
+
+  // replacing the file retires the old link; a PDF link opens the file itself
+  await salem.upload(path, PDF, 'application/pdf', 'card.pdf');
+  assert.equal((await fetch(s.origin + link)).status, 404);
+  const pdf = await fetch(s.origin + (await linkIn()));
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  await salem.del(path);
+  assert.equal(await linkIn(), undefined);
+  s.close();
+});

@@ -473,7 +473,7 @@ async function eventFormView(id) {
         <div class="field"><label for="file">مرفق: صورة أو ملف PDF</label>
           ${ev?.attachment ? `<p class="row attached"><a href="/api/events/${ev.id}/attachment" target="_blank" rel="noopener">${esc(ev.attachment.name)}</a><label class="row" style="margin:0"><input type="checkbox" id="drop-file" />احذف المرفق</label></p>` : ''}
           <input id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
-          <p class="hint">اكتب التفاصيل، أو أرفق بطاقة الدعوة بدلها، أو الاثنين معًا. الحد الأقصى 5 ميجابايت.${ev?.attachment ? ' اختيار ملف جديد يستبدل المرفق الحالي.' : ''}</p></div>
+          <p class="hint">اكتب التفاصيل، أو أرفق بطاقة الدعوة بدلها، أو الاثنين معًا. الحد الأقصى 5 ميجابايت. يُرسل مع دعوة الواتساب رابط يفتح المرفق لكل من يصله.${ev?.attachment ? ' اختيار ملف جديد يستبدل المرفق الحالي.' : ''}</p></div>
         <div class="field"><label for="when">التاريخ والوقت</label><input id="when" name="starts_at" type="datetime-local" required value="${ev ? toInput(ev.starts_at) : ''}" /></div>
       </section>
       <section class="panel">
@@ -608,7 +608,7 @@ async function sendView(id, kind = 'invite') {
           <button class="btn ghost" id="copy">انسخ النص</button>
           ${ev.attachment ? `<button class="btn ghost" id="share-file" hidden>شارك المرفق</button>` : ''}
         </div>
-        ${ev.attachment ? `<p class="hint">رابط الواتساب يحمل النص فقط. لإرسال الملف نفسه استخدم "شارك المرفق" إن ظهر، أو أرسله من جوالك في المحادثة.</p>` : ''}
+        ${ev.attachment ? `<p class="hint">في الرسالة رابط يفتح المرفق مباشرة لكل من تصله، ولو لم يكن له حساب. لإرسال الملف نفسه داخل المحادثة استخدم "شارك المرفق".</p>` : ''}
       </section>
       <div class="row spread"><h2>المستلمون</h2><span class="muted" id="progress">أُرسل إلى ${done} من ${list.recipients.length}</span></div>
       ${

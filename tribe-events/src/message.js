@@ -25,7 +25,7 @@ export function eventText(event, creatorName, config, heading = 'دعوة') {
   const link = mapLink(event);
   if (link) lines.push(`الموقع على الخريطة: ${link}`);
   lines.push(`الداعي: ${creatorName}`, '');
-  if (event.has_attachment) lines.push('مع الدعوة مرفق، تجده في رابط التفاصيل.');
+  if (event.attachment_token) lines.push(`المرفق: ${config.baseUrl}/a/${event.attachment_token}`);
   lines.push(`التفاصيل: ${config.baseUrl}/#/events/${event.id}`);
   return lines.join('\n');
 }
