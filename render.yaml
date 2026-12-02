@@ -1,12 +1,17 @@
-# One-click trial deploy of tribe-events/ on Render (free plan: data resets when the service restarts).
+# Deploys tribe-events/ on Render with a persistent disk, so accounts, events
+# and attachments survive deploys and restarts. A disk needs a paid plan.
 services:
   - type: web
     name: tribe-events
     runtime: node
-    plan: free
+    plan: starter
     rootDir: tribe-events
     buildCommand: npm install
     startCommand: npm start
+    disk:
+      name: tribe-events-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "22"
@@ -14,3 +19,5 @@ services:
         value: "966"
       - key: TIMEZONE
         value: Asia/Riyadh
+      - key: DB_PATH
+        value: /var/data/tribe.db
