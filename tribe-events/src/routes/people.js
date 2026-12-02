@@ -240,7 +240,7 @@ export function peopleRoutes({ db, config, now }) {
     db.prepare('INSERT INTO reset_tokens (token_hash, person_id, expires_at) VALUES (?,?,?)').run(sha(token), p.id, expires);
     const url = `${config.baseUrl}/#/reset/${token}`;
     const phone = db.prepare('SELECT phone FROM phones WHERE person_id = ? AND is_primary = 1').get(p.id)?.phone;
-    res.json({ url, wa_url: waUrl(phone, `رابط اختيار كلمة المرور في تطبيق المناسبات (صالح ٢٤ ساعة ولمرة واحدة):\n${url}`) });
+    res.json({ url, wa_url: waUrl(phone, `رابط اختيار كلمة المرور في دليل عالقة (صالح ٢٤ ساعة ولمرة واحدة):\n${url}`) });
   });
 
   return r;

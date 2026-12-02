@@ -21,7 +21,7 @@ const db = openDb(dbPath);
 if (seedRegions(db, SAUDI_REGIONS)) console.log('أُضيفت مناطق المملكة ومحافظاتها');
 
 const port = Number(env.PORT || 3000);
-createApp({ db, config }).listen(port, () => console.log(`تطبيق المناسبات يعمل على ${config.baseUrl}`));
+createApp({ db, config }).listen(port, () => console.log(`دليل عالقة يعمل على ${config.baseUrl}`));
 
 const tick = () => {
   try {
