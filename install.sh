@@ -270,6 +270,21 @@ if command -v uv >/dev/null; then
 else
   echo "uv not found: skipping graphify"
 fi
+# SkillSpector (NVIDIA/SkillSpector): security scanner for agent skills. `skillspector scan <dir|repo-url|zip> --no-llm`
+# gives a 0-100 risk score before a skill is installed; it reads the skill, never runs it. Python 3.13 is pinned
+# because yara-python has no wheels for newer interpreters. The MCP server lets Claude call the scan as a tool.
+if command -v uv >/dev/null; then
+  if uv tool install -q --python 3.13 'skillspector[mcp] @ git+https://github.com/NVIDIA/skillspector.git'; then
+    if command -v claude >/dev/null && ! claude mcp get skillspector >/dev/null 2>&1; then
+      claude mcp add skillspector --scope user -- "$HOME/.local/bin/skillspector" mcp \
+        || echo "skillspector MCP registration failed: skipping"
+    fi
+  else
+    echo "skillspector install failed: skipping"
+  fi
+else
+  echo "uv not found: skipping skillspector"
+fi
 # Perplexity MCP server (perplexityai/modelcontextprotocol): web search inside Claude. Needs a paid API key,
 # so it is registered only when PERPLEXITY_API_KEY is set in the environment.
 if [ -n "${PERPLEXITY_API_KEY:-}" ] && command -v claude >/dev/null && ! claude mcp get perplexity >/dev/null 2>&1; then
