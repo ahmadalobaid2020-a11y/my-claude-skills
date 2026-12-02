@@ -305,6 +305,7 @@ async function eventView(id) {
         </div>
       </header>
       ${ev.description ? `<p class="pre panel">${esc(ev.description)}</p>` : ''}
+      ${attachmentView(ev)}
       ${ev.lat != null ? mapEmbed(ev.lat, ev.lng) : ''}
       ${ev.map_link ? `<a class="btn ghost wide" target="_blank" rel="noopener" href="${esc(ev.map_link)}">افتح الموقع في خرائط Google</a>` : ''}
       ${
@@ -435,6 +436,23 @@ function mountPicker(box, loc, placeInput) {
     .catch((e) => toast(e.message, true));
 }
 
+async function uploadFile(eventId, file) {
+  const res = await fetch(`/api/events/${eventId}/attachment`, {
+    method: 'PUT',
+    headers: { 'content-type': file.type || 'application/octet-stream', 'x-filename': encodeURIComponent(file.name) },
+    body: file,
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'تعذر رفع الملف');
+}
+
+function attachmentView(ev) {
+  if (!ev.attachment) return '';
+  const url = `/api/events/${ev.id}/attachment`;
+  return ev.attachment.mime === 'application/pdf'
+    ? `<a class="btn ghost wide" target="_blank" rel="noopener" href="${url}">افتح المرفق: ${esc(ev.attachment.name)}</a>`
+    : `<a class="attachment" target="_blank" rel="noopener" href="${url}"><img src="${url}" alt="مرفق المناسبة: ${esc(ev.attachment.name)}" /></a>`;
+}
+
 // ---------- event form ----------
 async function eventFormView(id) {
   const [ev, people] = await Promise.all([id ? api('GET', `/events/${id}`) : null, api('GET', '/people')]);
@@ -452,6 +470,10 @@ async function eventFormView(id) {
       <section class="panel">
         <div class="field"><label for="title">عنوان المناسبة</label><input id="title" name="title" required maxlength="120" value="${esc(ev?.title)}" placeholder="مثال: زواج فلان بن فلان" /></div>
         <div class="field"><label for="desc">التفاصيل</label><textarea id="desc" name="description" maxlength="2000">${esc(ev?.description)}</textarea></div>
+        <div class="field"><label for="file">مرفق: صورة أو ملف PDF</label>
+          ${ev?.attachment ? `<p class="row attached"><a href="/api/events/${ev.id}/attachment" target="_blank" rel="noopener">${esc(ev.attachment.name)}</a><label class="row" style="margin:0"><input type="checkbox" id="drop-file" />احذف المرفق</label></p>` : ''}
+          <input id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+          <p class="hint">اكتب التفاصيل، أو أرفق بطاقة الدعوة بدلها، أو الاثنين معًا. الحد الأقصى 5 ميجابايت.${ev?.attachment ? ' اختيار ملف جديد يستبدل المرفق الحالي.' : ''}</p></div>
         <div class="field"><label for="when">التاريخ والوقت</label><input id="when" name="starts_at" type="datetime-local" required value="${ev ? toInput(ev.starts_at) : ''}" /></div>
       </section>
       <section class="panel">
@@ -530,6 +552,8 @@ async function eventFormView(id) {
   $$('input[name=visibility]').forEach((el) => el.addEventListener('change', () => ($('#recipients').hidden = el.value !== 'private')));
 
   onSubmit('#f', async (data, form) => {
+    const file = $('#file').files[0];
+    if (file && file.size > 5 * 1024 * 1024) throw new Error('الملف أكبر من 5 ميجابايت');
     const reminders = $$('input[name=offset]:checked', form).map((el) => ({ offset_minutes: Number(el.value) }));
     if (data.custom) reminders.push({ at: fromInput(data.custom) });
     const body = {
@@ -549,6 +573,14 @@ async function eventFormView(id) {
     }
     if (!ev) body.visibility = data.visibility;
     const saved = ev ? await api('PATCH', `/events/${id}`, body) : await api('POST', '/events', body);
+    try {
+      if (file) await uploadFile(saved.id, file);
+      else if ($('#drop-file')?.checked) await api('DELETE', `/events/${saved.id}/attachment`);
+    } catch (e) {
+      // the event itself is saved; only the file needs another try
+      toast(`حُفظت المناسبة، لكن المرفق لم يُرفع: ${e.message}`, true);
+      return go(`/events/${saved.id}/edit`);
+    }
     if (ev) {
       toast('حُفظت التعديلات');
       return go(`/events/${saved.id}`);
@@ -574,7 +606,9 @@ async function sendView(id, kind = 'invite') {
         <div class="row">
           <a class="btn wa" target="_blank" rel="noopener" href="${esc(list.share_url)}">شارك في مجموعة أو محادثة</a>
           <button class="btn ghost" id="copy">انسخ النص</button>
+          ${ev.attachment ? `<button class="btn ghost" id="share-file" hidden>شارك المرفق</button>` : ''}
         </div>
+        ${ev.attachment ? `<p class="hint">رابط الواتساب يحمل النص فقط. لإرسال الملف نفسه استخدم "شارك المرفق" إن ظهر، أو أرسله من جوالك في المحادثة.</p>` : ''}
       </section>
       <div class="row spread"><h2>المستلمون</h2><span class="muted" id="progress">أُرسل إلى ${done} من ${list.recipients.length}</span></div>
       ${
@@ -596,6 +630,20 @@ async function sendView(id, kind = 'invite') {
       <p class="hint">كل زر يفتح محادثة الشخص في الواتساب والرسالة جاهزة. اضغط إرسال هناك ثم ارجع للتالي.</p>
     </div>`;
   $$('input[name=kind]').forEach((el) => el.addEventListener('change', () => sendView(id, el.value).catch((e) => toast(e.message, true))));
+  // The phone's share sheet can hand the file itself to WhatsApp. It is fetched up front so the tap can share at once.
+  if (ev.attachment && navigator.canShare) {
+    fetch(`/api/events/${id}/attachment`)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        const btn = $('#share-file');
+        if (!blob || !btn) return;
+        const file = new File([blob], ev.attachment.name, { type: ev.attachment.mime });
+        if (!navigator.canShare({ files: [file] })) return;
+        btn.hidden = false;
+        btn.addEventListener('click', () => navigator.share({ files: [file], text: list.text }).catch(() => {}));
+      })
+      .catch(() => {});
+  }
   onClick('#copy', async () => {
     await navigator.clipboard.writeText(list.text);
     toast('نُسخ النص');

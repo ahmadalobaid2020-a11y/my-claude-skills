@@ -24,7 +24,9 @@ export function eventText(event, creatorName, config, heading = 'دعوة') {
   if (event.place_name) lines.push(`المكان: ${event.place_name}`);
   const link = mapLink(event);
   if (link) lines.push(`الموقع على الخريطة: ${link}`);
-  lines.push(`الداعي: ${creatorName}`, '', `التفاصيل: ${config.baseUrl}/#/events/${event.id}`);
+  lines.push(`الداعي: ${creatorName}`, '');
+  if (event.has_attachment) lines.push('مع الدعوة مرفق، تجده في رابط التفاصيل.');
+  lines.push(`التفاصيل: ${config.baseUrl}/#/events/${event.id}`);
   return lines.join('\n');
 }
 

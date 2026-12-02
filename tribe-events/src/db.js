@@ -77,6 +77,13 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TEXT NOT NULL,
   read_at TEXT
 );
+-- one image or PDF per event: the invitation card, or extra details
+CREATE TABLE IF NOT EXISTS attachments (
+  event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  data BLOB NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_notifications_person ON notifications(person_id, id);
 CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(fired_at, at);
 `;

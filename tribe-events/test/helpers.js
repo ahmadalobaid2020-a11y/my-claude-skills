@@ -26,7 +26,19 @@ export async function start(overrides = {}) {
       if (set) cookie = set.split(';')[0];
       return { status: res.status, body: await res.json() };
     };
+    // Sends or fetches a file as raw bytes.
+    const file = async (method, path, bytes, type, name) => {
+      const res = await fetch(base + path, {
+        method,
+        headers: { cookie, ...(bytes ? { 'content-type': type, 'x-filename': encodeURIComponent(name) } : {}) },
+        body: bytes,
+      });
+      const isJson = (res.headers.get('content-type') || '').includes('json');
+      return { status: res.status, headers: res.headers, body: isJson ? await res.json() : Buffer.from(await res.arrayBuffer()) };
+    };
     return {
+      upload: (p, bytes, type, name) => file('PUT', p, bytes, type, name),
+      download: (p) => file('GET', p),
       get: (p) => call('GET', p),
       post: (p, b = {}) => call('POST', p, b),
       patch: (p, b = {}) => call('PATCH', p, b),
