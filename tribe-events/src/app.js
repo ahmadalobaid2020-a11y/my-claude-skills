@@ -14,9 +14,11 @@ export function createApp({ db, config, now = () => new Date() }) {
   app.use('/api', (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     // JSON-only writes: a plain cross-site form cannot reach these routes.
+    // A file upload is the one exception: a browser cannot send image or PDF bytes cross-site without a preflight.
     const json = (req.headers['content-type'] || '').startsWith('application/json');
-    if (['POST', 'PATCH', 'PUT'].includes(req.method) && !json) return next(new HttpError(415, 'طلب غير صالح'));
-    req.body ??= {};
+    const upload = req.method === 'PUT' && req.path.endsWith('/attachment');
+    if (['POST', 'PATCH', 'PUT'].includes(req.method) && !json && !upload) return next(new HttpError(415, 'طلب غير صالح'));
+    if (!upload) req.body ??= {};
     next();
   });
   app.use('/api', loadUser(db, now), authRoutes(ctx), peopleRoutes(ctx), eventRoutes(ctx));
@@ -26,7 +28,8 @@ export function createApp({ db, config, now = () => new Date() }) {
   app.use((err, _req, res, _next) => {
     const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
     if (status === 500) console.error(err);
-    res.status(status).json({ error: status === 500 ? 'حدث خطأ في الخادم' : err.message });
+    const message = status === 500 ? 'حدث خطأ في الخادم' : err.type === 'entity.too.large' ? 'الملف أكبر من 5 ميجابايت' : err.message;
+    res.status(status).json({ error: message });
   });
   return app;
 }

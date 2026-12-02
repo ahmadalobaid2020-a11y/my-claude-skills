@@ -128,6 +128,13 @@ a.invite:hover { background: var(--green-deep); }
 
 .map { width: 100%; height: 15rem; border: 1px solid var(--line); border-radius: var(--r); background: #e6e9e3; display: block; }
 .map[hidden] { display: none; }
+.attachment { display: block; }
+.attachment img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r); }
+.attached { justify-content: space-between; margin-bottom: 0.5rem; }
+.attached a { color: var(--green); font-weight: 600; overflow-wrap: anywhere; }
+input[type='file'] { padding: 0.55rem 0.6rem; }
+/* iOS gives date fields their own width; keep them inside the page */
+input[type='datetime-local'] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; text-align: start; }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 p.pre.panel { border-top: 0; padding-top: 0; font-size: 1.1rem; }
 

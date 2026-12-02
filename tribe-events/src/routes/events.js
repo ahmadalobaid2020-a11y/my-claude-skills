@@ -1,10 +1,21 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { HttpError, tx, REGION_JOIN, REGION_NAME } from '../db.js';
 import { requireUser } from '../auth.js';
 import { notify, audience, deleteEvent } from '../notify.js';
 import { eventText, waUrl, mapLink } from '../message.js';
 
 const MAX_REMINDERS = 5;
+const MAX_FILE = 5 * 1024 * 1024;
+
+// The file type is read from its first bytes; what the upload calls itself is ignored.
+function sniff(buf) {
+  const starts = (...bytes) => bytes.every((b, i) => buf[i] === b);
+  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return 'image/png';
+  if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  if (buf.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
+  return null;
+}
 
 export function eventRoutes({ db, config, now }) {
   const r = Router();
@@ -115,6 +126,7 @@ export function eventRoutes({ db, config, now }) {
       creator_name: db.prepare('SELECT name FROM people WHERE id = ?').get(ev.creator_id).name,
       mine,
       can_delete: mine || (user.role === 'owner' && ev.visibility === 'public'),
+      attachment: db.prepare('SELECT name, mime, length(data) AS size FROM attachments WHERE event_id = ?').get(ev.id) || null,
     };
     if (mine) {
       out.recipients = db
@@ -224,6 +236,37 @@ export function eventRoutes({ db, config, now }) {
     res.json({ ok: true });
   });
 
+  r.put('/events/:id/attachment', requireUser, express.raw({ type: () => true, limit: MAX_FILE }), (req, res) => {
+    const ev = ownEvent(req);
+    const mime = Buffer.isBuffer(req.body) && sniff(req.body);
+    if (!mime) throw new HttpError(400, 'المرفق يجب أن يكون صورة (JPG أو PNG أو WebP) أو ملف PDF');
+    let name = '';
+    try {
+      name = decodeURIComponent(String(req.headers['x-filename'] || ''));
+    } catch {
+      /* an unreadable name falls back to the default */
+    }
+    name = [...name].filter((ch) => ch >= ' ' && ch !== '/' && ch !== String.fromCharCode(92)).join('').slice(0, 120);
+    db.prepare('INSERT OR REPLACE INTO attachments (event_id, name, mime, data) VALUES (?,?,?,?)').run(ev.id, name || 'مرفق', mime, req.body);
+    res.json({ ok: true });
+  });
+
+  r.get('/events/:id/attachment', requireUser, (req, res) => {
+    const ev = visibleEvent(req);
+    const file = db.prepare('SELECT name, mime, data FROM attachments WHERE event_id = ?').get(ev.id);
+    if (!file) throw new HttpError(404, 'لا يوجد مرفق');
+    res.setHeader('Content-Type', file.mime);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`);
+    res.end(Buffer.from(file.data));
+  });
+
+  r.delete('/events/:id/attachment', requireUser, (req, res) => {
+    const ev = ownEvent(req);
+    db.prepare('DELETE FROM attachments WHERE event_id = ?').run(ev.id);
+    res.json({ ok: true });
+  });
+
   // Sends the in-app notice again and clears the WhatsApp ticks, so the
   // sender can go through the list once more.
   r.post('/events/:id/resend', requireUser, (req, res) => {
@@ -238,6 +281,7 @@ export function eventRoutes({ db, config, now }) {
   r.get('/events/:id/send-list', requireUser, (req, res) => {
     const ev = ownEvent(req);
     const heading = req.query.kind === 'reminder' ? 'تذكير' : 'دعوة';
+    ev.has_attachment = !!db.prepare('SELECT 1 FROM attachments WHERE event_id = ?').get(ev.id);
     const text = eventText(ev, req.user.name, config, heading);
     const ids = audience(db, ev);
     const rows = ids.length
