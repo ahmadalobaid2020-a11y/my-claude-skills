@@ -87,6 +87,9 @@ input[type='checkbox'], input[type='radio'] { width: 1.2rem; height: 1.2rem; min
 .chip input { position: absolute; opacity: 0; width: 0; height: 0; }
 .chip:has(input:focus-visible) { outline: 3px solid var(--saffron); outline-offset: 2px; }
 
+.chip.on { background: var(--night); color: #fff; border-color: var(--night); font: inherit; font-weight: 500; font-size: 0.9rem; }
+.region-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; flex: 1; min-width: 14rem; }
+.region-picker select:disabled { opacity: 0.55; }
 .pick { max-height: 16rem; overflow: auto; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); }
 .pick label { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.55rem 0.75rem; font-weight: 400; border-bottom: 1px solid var(--line); cursor: pointer; }
 .pick label:last-child { border-bottom: 0; }

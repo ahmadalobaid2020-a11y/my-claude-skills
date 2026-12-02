@@ -25,7 +25,7 @@ export function authRoutes({ db, config, now }) {
     res.json({
       mapsKey: config.mapsKey,
       timeZone: config.timeZone,
-      regions: db.prepare('SELECT id, name FROM regions ORDER BY name').all(),
+      regions: db.prepare('SELECT id, name, parent_id FROM regions ORDER BY parent_id IS NOT NULL, id').all(),
     });
   });
 

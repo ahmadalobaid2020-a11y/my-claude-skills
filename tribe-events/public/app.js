@@ -73,9 +73,44 @@ const fromInput = (value) => {
   const naive = new Date(value + ':00Z');
   return new Date(naive.getTime() - zoneOffsetMs(naive, cfg.timeZone)).toISOString();
 };
-const regionOptions = (selected) =>
-  `<option value="">بدون منطقة</option>` +
-  cfg.regions.map((r) => `<option value="${r.id}" ${r.id === selected ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+// ---------- regions: a main region, then its governorate ----------
+const mainRegions = () => cfg.regions.filter((r) => !r.parent_id);
+const governorates = (mainId) => cfg.regions.filter((r) => r.parent_id === mainId);
+const opt = (r, selected) => `<option value="${r.id}" ${r.id === selected ? 'selected' : ''}>${esc(r.name)}</option>`;
+
+// Two linked dropdowns. `mainLabel` / `subLabel` are the texts of the empty choices.
+function regionPicker(selectedId, { required = false, mainLabel = 'اختر المنطقة', subLabel = 'اختر المحافظة' } = {}) {
+  const current = cfg.regions.find((r) => r.id === selectedId);
+  const mainId = current ? current.parent_id || current.id : null;
+  return `<div class="region-picker" data-sub="${current?.parent_id ? current.id : ''}" data-sub-label="${esc(subLabel)}">
+    <select class="rp-main" aria-label="المنطقة" ${required ? 'required' : ''}><option value="">${esc(mainLabel)}</option>${mainRegions().map((r) => opt(r, mainId)).join('')}</select>
+    <select class="rp-sub" aria-label="المحافظة"></select>
+  </div>`;
+}
+function bindRegionPickers(root = view, onChange) {
+  $$('.region-picker', root).forEach((box) => {
+    const main = $('.rp-main', box);
+    const sub = $('.rp-sub', box);
+    const fill = (keep) => {
+      const list = main.value ? governorates(Number(main.value)) : [];
+      sub.innerHTML = `<option value="">${esc(box.dataset.subLabel)}</option>` + list.map((r) => opt(r, keep)).join('');
+      sub.disabled = !list.length;
+    };
+    fill(Number(box.dataset.sub) || null);
+    main.addEventListener('change', () => {
+      fill(null);
+      onChange?.();
+    });
+    sub.addEventListener('change', () => onChange?.());
+  });
+}
+// The governorate when one is chosen, else the main region, else null.
+const regionValue = (box) => Number($('.rp-sub', box).value) || Number($('.rp-main', box).value) || null;
+const regionLabel = (id) => {
+  const r = cfg.regions.find((x) => x.id === id);
+  const parent = r?.parent_id && cfg.regions.find((x) => x.id === r.parent_id);
+  return r ? (parent ? `${parent.name}، ${r.name}` : `كل ${r.name}`) : '';
+};
 const phoneView = (p) => `<span class="ltr">+${esc(p)}</span>`;
 
 async function refreshMe() {
@@ -128,16 +163,18 @@ function registerView() {
       <div><h1>تسجيل رقم جديد</h1><p class="muted">بعد التسجيل يعتمد صاحب التطبيق رقمك، ثم ترسل مناسباتك بحرية.</p></div>
       <div class="field"><label for="name">الاسم الكامل</label><input id="name" name="name" autocomplete="name" required maxlength="80" /></div>
       <div class="field"><label for="phone">رقم الجوال</label><input id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required /></div>
-      ${cfg.regions.length ? `<div class="field"><label for="region">المنطقة</label><select id="region" name="region_id">${regionOptions(null)}</select></div>` : ''}
+      ${cfg.regions.length ? `<div class="field"><label>المنطقة والمحافظة</label>${regionPicker(null, { required: true })}</div>` : ''}
       <div class="field"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="new-password" minlength="6" required /><p class="hint">٦ أحرف على الأقل.</p></div>
       <button class="btn wide" type="submit">سجّل</button>
       <p class="muted">لك حساب؟ <a href="#/login">ادخل من هنا</a>.</p>
     </form>`;
-  onSubmit('#f', async (data) => {
-    const out = await api('POST', '/auth/register', { ...data, region_id: data.region_id ? Number(data.region_id) : null });
+  bindRegionPickers();
+  onSubmit('#f', async (data, form) => {
+    const box = $('.region-picker', form);
+    const out = await api('POST', '/auth/register', { ...data, region_id: box ? regionValue(box) : null });
     if (out.status === 'active') {
       await refreshMe();
-      toast('أنت صاحب التطبيق. ابدأ بإضافة المناطق من صفحة الإدارة');
+      toast('أنت صاحب التطبيق. من هنا تعتمد الطلبات وتدير المناطق');
       return go('/admin');
     }
     view.innerHTML = `<div class="auth panel stack"><h1>وصل طلبك</h1><p>رقمك بانتظار اعتماد صاحب التطبيق. بعد الاعتماد ادخل برقمك وكلمة المرور.</p><a class="btn ghost" href="#/login">صفحة الدخول</a></div>`;
@@ -388,7 +425,10 @@ async function eventFormView(id) {
         <div id="recipients" class="stack" ${isPrivate ? '' : 'hidden'}>
           ${
             cfg.regions.length
-              ? `<div><label>مناطق كاملة</label><div class="chips">${cfg.regions.map((r) => `<label class="chip"><input type="checkbox" name="region" value="${r.id}" />${esc(r.name)}</label>`).join('')}</div><p class="hint">اختيار المنطقة يرسل لكل أعضائها الحاليين.</p></div>`
+              ? `<div><label>منطقة أو محافظة كاملة</label>
+                  <div class="row">${regionPicker(null, { subLabel: 'كل المحافظات' })}<button type="button" class="btn ghost small" id="add-region-target">أضف</button></div>
+                  <div class="chips" id="region-targets" style="margin-top:.5rem"></div>
+                  <p class="hint">تُرسل لكل الأعضاء الحاليين في المنطقة أو المحافظة المختارة.</p></div>`
               : ''
           }
           <div><label for="q">أشخاص بعينهم <span id="count" class="muted"></span></label>
@@ -425,6 +465,21 @@ async function eventFormView(id) {
     $('#count').textContent = chosen.size ? `(اخترت ${chosen.size})` : '';
   });
   drawPeople();
+
+  const regionTargets = new Set();
+  const drawTargets = () => {
+    $('#region-targets').innerHTML = [...regionTargets]
+      .map((rid) => `<button type="button" class="chip on" data-id="${rid}" aria-label="أزل ${esc(regionLabel(rid))}">${esc(regionLabel(rid))} ✕</button>`)
+      .join('');
+    $$('#region-targets .chip').forEach((el) => el.addEventListener('click', () => (regionTargets.delete(Number(el.dataset.id)), drawTargets())));
+  };
+  bindRegionPickers($('#recipients'));
+  $('#add-region-target')?.addEventListener('click', () => {
+    const rid = regionValue($('#recipients .region-picker'));
+    if (!rid) return toast('اختر المنطقة أولًا', true);
+    regionTargets.add(rid);
+    drawTargets();
+  });
   $$('input[name=visibility]').forEach((el) => el.addEventListener('change', () => ($('#recipients').hidden = el.value !== 'private')));
 
   onSubmit('#f', async (data, form) => {
@@ -443,7 +498,7 @@ async function eventFormView(id) {
     const priv = ev ? isPrivate : data.visibility === 'private';
     if (priv) {
       body.person_ids = [...chosen];
-      body.region_ids = $$('input[name=region]:checked', form).map((el) => Number(el.value));
+      body.region_ids = [...regionTargets];
     }
     if (!ev) body.visibility = data.visibility;
     const saved = ev ? await api('PATCH', `/events/${id}`, body) : await api('POST', '/events', body);
@@ -515,16 +570,18 @@ async function peopleView() {
     <div class="stack">
       <h1>دليل الأرقام</h1>
       <div class="row">
-        <input id="q" type="search" placeholder="ابحث بالاسم أو الرقم" style="flex:2;min-width:10rem" aria-label="بحث" />
-        <select id="region" style="flex:1;min-width:8rem" aria-label="المنطقة"><option value="">كل المناطق</option>${cfg.regions.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>
+        <input id="q" type="search" placeholder="ابحث بالاسم أو الرقم" aria-label="بحث" />
       </div>
+      ${regionPicker(null, { mainLabel: 'كل المناطق', subLabel: 'كل المحافظات' })}
       <div id="rows"></div>
     </div>`;
   const draw = () => {
     const q = $('#q').value.trim();
-    const region = $('#region').value;
+    const box = $('.region-picker');
+    const mainId = Number($('.rp-main', box).value) || null;
+    const subId = Number($('.rp-sub', box).value) || null;
     const digits = q.replace(/\D/g, '').replace(/^0/, '');
-    const list = people.filter((p) => (!region || String(p.region_id) === region) && (!q || p.name.includes(q) || (digits && p.phones.some((ph) => ph.includes(digits)))));
+    const list = people.filter((p) => (subId ? p.region_id === subId : !mainId || p.main_region_id === mainId) && (!q || p.name.includes(q) || (digits && p.phones.some((ph) => ph.includes(digits)))));
     $('#rows').innerHTML = list.length
       ? `<p class="muted">${list.length} شخص</p><div class="list">${list
           .map(
@@ -540,7 +597,7 @@ async function peopleView() {
       : `<p class="empty">لا توجد نتائج.</p>`;
   };
   $('#q').addEventListener('input', draw);
-  $('#region').addEventListener('change', draw);
+  bindRegionPickers(view, draw);
   draw();
 }
 
@@ -577,7 +634,7 @@ async function meView() {
       <h1>حسابي</h1>
       <form id="profile" class="panel">
         <div class="field"><label for="name">الاسم</label><input id="name" name="name" required maxlength="80" value="${esc(me.name)}" /></div>
-        <div class="field"><label for="region">المنطقة</label><select id="region" name="region_id">${regionOptions(me.region_id)}</select></div>
+        <div class="field"><label>المنطقة والمحافظة</label>${regionPicker(me.region_id)}</div>
         <div class="field"><button class="btn" type="submit">احفظ</button></div>
       </form>
       <section class="panel stack">
@@ -602,8 +659,9 @@ async function meView() {
       </section>
       <button class="btn danger" id="logout">تسجيل الخروج</button>
     </div>`;
-  onSubmit('#profile', async (data) => {
-    await api('PATCH', '/me', { name: data.name, region_id: data.region_id ? Number(data.region_id) : null });
+  bindRegionPickers();
+  onSubmit('#profile', async (data, form) => {
+    await api('PATCH', '/me', { name: data.name, region_id: regionValue($('.region-picker', form)) });
     toast('حُفظ');
     await refreshMe();
   });
@@ -654,15 +712,17 @@ async function adminView() {
       </section>
       <section class="panel stack">
         <h2>المناطق</h2>
-        <div class="list">${cfg.regions.map((r) => `<div class="item"><span class="name">${esc(r.name)}</span><div class="row"><button class="btn ghost small rename-region" data-id="${r.id}" data-name="${esc(r.name)}">غيّر الاسم</button><button class="btn danger small del-region" data-id="${r.id}">احذف</button></div></div>`).join('') || '<p class="muted" style="padding:.75rem">أضف أول منطقة ليختارها الأعضاء عند التسجيل.</p>'}</div>
-        <form id="add-region" class="row"><input name="name" placeholder="اسم المنطقة" required maxlength="60" style="flex:1;min-width:10rem" aria-label="اسم المنطقة" /><button class="btn ghost" type="submit">أضف المنطقة</button></form>
+        <div class="field"><label for="manage-main">اختر منطقة لعرض محافظاتها</label>
+          <select id="manage-main"><option value="">المناطق الرئيسية</option>${mainRegions().map((r) => opt(r, null)).join('')}</select></div>
+        <div id="region-rows"></div>
+        <form id="add-region" class="row"><input name="name" required maxlength="60" style="flex:1;min-width:10rem" aria-label="الاسم" /><button class="btn ghost" type="submit">أضف</button></form>
       </section>
       <section class="panel">
         <h2>أضف شخصًا</h2>
         <form id="add-person">
           <div class="field"><label for="pname">الاسم</label><input id="pname" name="name" required maxlength="80" /></div>
           <div class="field"><label for="pphone">رقم الجوال</label><input id="pphone" name="phone" inputmode="tel" required placeholder="05xxxxxxxx" /></div>
-          <div class="field"><label for="pregion">المنطقة</label><select id="pregion" name="region_id">${regionOptions(null)}</select></div>
+          <div class="field"><label>المنطقة والمحافظة</label>${regionPicker(null)}</div>
           <div class="field"><button class="btn" type="submit">أضف إلى الدليل</button></div>
           <p class="hint">يظهر في الدليل فورًا وتصله الدعوات على الواتساب. ليدخل التطبيق أرسل له "رابط الدخول".</p>
         </form>
@@ -682,7 +742,7 @@ async function adminView() {
         (p) => `
         <div class="item" data-id="${p.id}">
           <div><div class="name">${esc(p.name)}</div><div class="muted">${esc(p.region_name || 'بدون منطقة')} ${p.phone ? phoneView(p.phone) : ''} ${p.has_account ? '' : '، بلا حساب'}</div></div>
-          ${p.role === 'owner' ? '<span class="tag">أنت</span>' : `<div class="row"><select class="set-region" aria-label="منطقة ${esc(p.name)}" style="width:auto;min-height:2.25rem">${regionOptions(p.region_id)}</select><button class="btn ghost small link">رابط الدخول</button><button class="btn danger small del-person">احذف</button></div>`}
+          ${p.role === 'owner' ? '<span class="tag">أنت</span>' : `<div class="row"><button class="btn ghost small edit-region">غيّر المنطقة</button><button class="btn ghost small link">رابط الدخول</button><button class="btn danger small del-person">احذف</button></div>`}
         </div>`,
       )
       .join('')}</div>`;
@@ -696,14 +756,18 @@ async function adminView() {
       await api('DELETE', `/admin/people/${el.closest('.item').dataset.id}`);
       adminView();
     });
-    $$('.set-region').forEach((sel) =>
-      sel.addEventListener('change', () =>
-        run(null, async () => {
-          await api('PATCH', `/admin/people/${sel.closest('.item').dataset.id}`, { region_id: sel.value ? Number(sel.value) : null });
-          toast('تغيّرت المنطقة');
-        }),
-      ),
-    );
+    // "change region" swaps the row's buttons for the two dropdowns
+    onClick('.edit-region', async (el) => {
+      const item = el.closest('.item');
+      const person = people.find((p) => p.id === Number(item.dataset.id));
+      el.parentElement.innerHTML = `${regionPicker(person.region_id)}<button class="btn small save-region">احفظ</button>`;
+      bindRegionPickers(item);
+      onClick('.save-region', async () => {
+        await api('PATCH', `/admin/people/${person.id}`, { region_id: regionValue($('.region-picker', item)) });
+        toast('تغيّرت المنطقة');
+        adminView();
+      });
+    });
   };
   $('#q').addEventListener('input', drawPeople);
   drawPeople();
@@ -718,19 +782,36 @@ async function adminView() {
   act('.reject', 'POST', (id) => `/admin/people/${id}/reject`, 'رفض هذا الطلب؟');
   act('.approve-phone', 'POST', (id) => `/admin/phones/${id}/approve`);
   act('.reject-phone', 'DELETE', (id) => `/admin/phones/${id}`, 'رفض هذا الرقم؟');
-  act('.del-region', 'DELETE', (id) => `/admin/regions/${id}`, 'حذف المنطقة؟ يبقى أعضاؤها بدون منطقة.');
-  onClick('.rename-region', async (el) => {
-    const name = prompt('الاسم الجديد للمنطقة', el.dataset.name);
-    if (!name) return;
-    await api('PATCH', `/admin/regions/${el.dataset.id}`, { name });
-    adminView();
-  });
+  const drawRegions = () => {
+    const mainId = Number($('#manage-main').value) || null;
+    const rows = mainId ? governorates(mainId) : mainRegions();
+    $('#add-region input').placeholder = mainId ? 'اسم محافظة جديدة' : 'اسم منطقة رئيسية جديدة';
+    $('#region-rows').innerHTML = `<div class="list">${
+      rows.map((r) => `<div class="item"><span class="name">${esc(r.name)}</span><div class="row"><button class="btn ghost small rename-region" data-id="${r.id}" data-name="${esc(r.name)}">غيّر الاسم</button><button class="btn danger small del-region" data-id="${r.id}">احذف</button></div></div>`).join('') ||
+      '<p class="muted" style="padding:.75rem">لا توجد محافظات. أضف أول واحدة.</p>'
+    }</div>`;
+    onClick('.del-region', async (el) => {
+      if (!confirm(mainId ? 'حذف المحافظة؟ يبقى أعضاؤها بدون منطقة.' : 'حذف المنطقة ومحافظاتها كلها؟ يبقى أعضاؤها بدون منطقة.')) return;
+      await api('DELETE', `/admin/regions/${el.dataset.id}`);
+      adminView();
+    });
+    onClick('.rename-region', async (el) => {
+      const name = prompt('الاسم الجديد', el.dataset.name);
+      if (!name) return;
+      await api('PATCH', `/admin/regions/${el.dataset.id}`, { name });
+      adminView();
+    });
+  };
+  $('#manage-main').addEventListener('change', drawRegions);
+  drawRegions();
+  bindRegionPickers($('#add-person'));
   onSubmit('#add-region', async (data) => {
-    await api('POST', '/admin/regions', data);
+    await api('POST', '/admin/regions', { name: data.name, parent_id: Number($('#manage-main').value) || null });
+    toast('أُضيفت');
     adminView();
   });
-  onSubmit('#add-person', async (data) => {
-    await api('POST', '/admin/people', { ...data, region_id: data.region_id ? Number(data.region_id) : null });
+  onSubmit('#add-person', async (data, form) => {
+    await api('POST', '/admin/people', { ...data, region_id: regionValue($('.region-picker', form)) });
     toast('أُضيف إلى الدليل');
     adminView();
   });

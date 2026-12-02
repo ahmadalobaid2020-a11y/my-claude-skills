@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { HttpError, tx } from '../db.js';
+import { HttpError, tx, REGION_JOIN, REGION_NAME } from '../db.js';
 import { normalizePhone } from '../phone.js';
 import { requireUser, requireOwner, newToken, sha } from '../auth.js';
 import { notify, deleteEvent } from '../notify.js';
@@ -31,8 +31,9 @@ export function peopleRoutes({ db, config, now }) {
   r.get('/people', requireUser, (_req, res) => {
     const people = db
       .prepare(
-        `SELECT p.id, p.name, p.role, p.region_id, r.name AS region_name, p.account != 'none' AS has_account
-           FROM people p LEFT JOIN regions r ON r.id = p.region_id
+        `SELECT p.id, p.name, p.role, p.region_id, COALESCE(r.parent_id, r.id) AS main_region_id, ${REGION_NAME},
+                p.account != 'none' AS has_account
+           FROM people p ${REGION_JOIN}
           WHERE p.status = 'approved' ORDER BY p.name`,
       )
       .all();
@@ -110,17 +111,24 @@ export function peopleRoutes({ db, config, now }) {
     if (typeof raw !== 'string' || !raw.trim() || raw.length > 60) throw new HttpError(400, 'اكتب اسم المنطقة');
     return raw.trim();
   };
+  // A name must be unique among its siblings: two regions, or two governorates of one region.
+  const nameTaken = (name, parentId, exceptId = 0) =>
+    !!db.prepare('SELECT 1 FROM regions WHERE name = ? AND parent_id IS ? AND id != ?').get(name, parentId, exceptId);
   r.post('/admin/regions', requireOwner, (req, res) => {
     const name = regionName(req.body.name);
-    if (db.prepare('SELECT 1 FROM regions WHERE name = ?').get(name)) throw new HttpError(409, 'المنطقة موجودة من قبل');
-    const out = db.prepare('INSERT INTO regions (name) VALUES (?)').run(name);
-    res.status(201).json({ id: Number(out.lastInsertRowid), name });
+    const parentId = req.body.parent_id == null || req.body.parent_id === '' ? null : Number(req.body.parent_id);
+    if (parentId != null && !db.prepare('SELECT 1 FROM regions WHERE id = ? AND parent_id IS NULL').get(parentId))
+      throw new HttpError(400, 'المنطقة الرئيسية غير موجودة');
+    if (nameTaken(name, parentId)) throw new HttpError(409, 'الاسم موجود من قبل');
+    const out = db.prepare('INSERT INTO regions (name, parent_id) VALUES (?, ?)').run(name, parentId);
+    res.status(201).json({ id: Number(out.lastInsertRowid), name, parent_id: parentId });
   });
   r.patch('/admin/regions/:id', requireOwner, (req, res) => {
     const name = regionName(req.body.name);
-    if (db.prepare('SELECT 1 FROM regions WHERE name = ? AND id != ?').get(name, Number(req.params.id)))
-      throw new HttpError(409, 'المنطقة موجودة من قبل');
-    db.prepare('UPDATE regions SET name = ? WHERE id = ?').run(name, Number(req.params.id));
+    const row = db.prepare('SELECT * FROM regions WHERE id = ?').get(Number(req.params.id));
+    if (!row) throw new HttpError(404, 'المنطقة غير موجودة');
+    if (nameTaken(name, row.parent_id, row.id)) throw new HttpError(409, 'الاسم موجود من قبل');
+    db.prepare('UPDATE regions SET name = ? WHERE id = ?').run(name, row.id);
     res.json({ ok: true });
   });
   r.delete('/admin/regions/:id', requireOwner, (req, res) => {
@@ -132,9 +140,9 @@ export function peopleRoutes({ db, config, now }) {
   r.get('/admin/pending', requireOwner, (_req, res) => {
     const accounts = db
       .prepare(
-        `SELECT p.id, p.name, p.status, r.name AS region_name,
+        `SELECT p.id, p.name, p.status, ${REGION_NAME},
                 (SELECT phone FROM phones WHERE person_id = p.id AND is_primary = 1) AS phone
-           FROM people p LEFT JOIN regions r ON r.id = p.region_id
+           FROM people p ${REGION_JOIN}
           WHERE p.account = 'pending' ORDER BY p.id`,
       )
       .all()
