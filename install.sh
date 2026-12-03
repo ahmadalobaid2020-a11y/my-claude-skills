@@ -308,4 +308,10 @@ if command -v claude >/dev/null && ! claude mcp get phone-harness >/dev/null 2>&
   claude mcp add --transport http phone-harness https://mcp.phone-harness.com/mcp --scope user \
     || echo "phone-harness MCP registration failed: skipping"
 fi
+# Ootto MCP (ootto.ai): plans and makes social reels from a website, in your voice and brand colours. Only registered here:
+# nothing works until you sign in with an Ootto account (/mcp in Claude Code). Ootto is a paid service.
+if command -v claude >/dev/null && ! claude mcp get ootto >/dev/null 2>&1; then
+  claude mcp add --transport http ootto https://mcp.ootto.ai/mcp --scope user \
+    || echo "ootto MCP registration failed: skipping"
+fi
 echo "installed: $(ls skills | tr '\n' ' ')"
