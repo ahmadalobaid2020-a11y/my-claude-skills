@@ -328,8 +328,7 @@ if command -v npm >/dev/null; then
   # `supabase login` + `supabase link` for a hosted project.
   npm install -g --silent supabase || echo "Supabase CLI install failed: skipping"
   # Reference MCP servers, Node half (modelcontextprotocol/servers): mcp-server-filesystem <dir>..., mcp-server-memory,
-  # mcp-server-sequential-thinking. Teaching examples, not production code: installed as commands only and NOT
-  # registered with Claude Code, which already reads files, runs git and fetches pages itself.
+  # mcp-server-sequential-thinking. Teaching examples, not production code; registered with Claude Code further down.
   npm install -g --silent @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-memory \
     @modelcontextprotocol/server-sequential-thinking || echo "reference MCP servers (npm) install failed: skipping"
 else
@@ -350,6 +349,23 @@ if command -v uv >/dev/null; then
   done
 else
   echo "uv not found: skipping LiteLLM, Open WebUI and the Python reference MCP servers"
+fi
+# Register five of the reference MCP servers with Claude Code at user scope (asked for on 2026-12-04). mcp-server-memory
+# stays unregistered: Claude Code's own memory uses the name "memory". The filesystem server may read and write only
+# under MCP_FILESYSTEM_DIR (default: your home folder).
+if command -v claude >/dev/null; then
+  mcp_reg() { # name, command, args...
+    local name=$1 bin; shift
+    bin=$(PATH="$HOME/.local/bin:$PATH" command -v "$1") || { echo "$1 not installed: $name MCP not registered"; return 0; }
+    shift
+    claude mcp get "$name" >/dev/null 2>&1 || claude mcp add "$name" --scope user -- "$bin" "$@" \
+      || echo "$name MCP registration failed: skipping"
+  }
+  mcp_reg fetch mcp-server-fetch
+  mcp_reg git mcp-server-git
+  mcp_reg time mcp-server-time
+  mcp_reg filesystem mcp-server-filesystem "${MCP_FILESYSTEM_DIR:-$HOME}"
+  mcp_reg sequential-thinking mcp-server-sequential-thinking
 fi
 # Perplexity MCP server (perplexityai/modelcontextprotocol): web search inside Claude. Needs a paid API key,
 # so it is registered only when PERPLEXITY_API_KEY is set in the environment.
