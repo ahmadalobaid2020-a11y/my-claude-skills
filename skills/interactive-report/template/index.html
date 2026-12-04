@@ -319,7 +319,7 @@ function go(i){
   $$(".slide").forEach((el,k)=>el.classList.toggle("active",k==i));
   const el=$$(".slide")[i]; setMap(slides[i].map);
   $("#count").textContent=`${i+1} / ${slides.length}`; $("#prog").style.width=`${(i+1)/slides.length*100}%`;
-  history.replaceState(null,"","#"+(i+1));
+  try{history.replaceState(null,"","#"+(i+1))}catch(e){}
   // reset, then play this slide's animations
   $$("[data-h]",el).forEach(b=>b.style.height=0); $$("[data-w]",el).forEach(b=>b.style.width=0);
   $$("[data-len]",el).forEach(c=>c.setAttribute("stroke-dasharray",`0 ${c.dataset.c}`));
@@ -337,7 +337,7 @@ const slideOf = region => slides.findIndex(s=>s.map.mode=="focus"&&s.map.region=
 
 /* ---- interaction ---- */
 $("#next").onclick=()=>go(cur+1); $("#prev").onclick=()=>go(cur-1);
-$("#fs").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+$("#fs").onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}catch(e){}};
 addEventListener("keydown",e=>{ const k=e.key;
   if(["ArrowLeft","ArrowDown","PageDown"," ","Enter"].includes(k)) go(cur+1);      // RTL: left = forward
   else if(["ArrowRight","ArrowUp","PageUp","Backspace"].includes(k)) go(cur-1);
