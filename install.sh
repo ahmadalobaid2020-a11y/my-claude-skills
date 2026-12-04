@@ -287,6 +287,15 @@ if command -v uv >/dev/null; then
 else
   echo "uv not found: skipping graphify"
 fi
+# frontend-slides (zarazhangrui/frontend-slides, MIT): animation-rich HTML presentations from scratch or from a PPTX,
+# with style presets to choose from. General decks; this repo's own interactive-report covers map-based reports.
+if git clone -q --depth 1 https://github.com/zarazhangrui/frontend-slides.git "$tmp/frontend-slides"; then
+  rm -rf ~/.claude/skills/frontend-slides && mkdir -p ~/.claude/skills/frontend-slides
+  (cd "$tmp/frontend-slides" && cp -r SKILL.md LICENSE STYLE_PRESETS.md animation-patterns.md html-template.md \
+    viewport-base.css bold-template-pack scripts ~/.claude/skills/frontend-slides/)
+else
+  echo "could not clone zarazhangrui/frontend-slides: skipping"
+fi
 # Website Rebuilder (pantheonmarketing/claude-website-rebuilder, MIT): finds local businesses with outdated websites,
 # rebuilds them as a 4-page site and makes a BEFORE/AFTER pitch image. The repo is kept in ~/claude-website-rebuilder
 # because the skill runs its scripts/ from there. The Python playwright version is pinned to the pre-installed
