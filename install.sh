@@ -206,6 +206,10 @@ pip install -q --break-system-packages 'markitdown[all]' || echo "markitdown ins
 if ! command -v HandBrakeCLI >/dev/null && command -v apt-get >/dev/null && [ "$(id -u)" = 0 ]; then
   (apt-get update -qq && apt-get install -y -qq handbrake-cli) >/dev/null 2>&1 || echo "HandBrakeCLI install failed: skipping"
 fi
+# Cicada (wquguru/cicada): live bilingual subtitles, meeting notes and interpreting for whatever the computer plays.
+# A desktop app (Ubuntu 22.04 / 24.04 with GTK 3 and sound), so it is skipped on a server or in a cloud session.
+# Windows: scripts/install-cicada.ps1.
+scripts/install-cicada.sh || true
 if command -v npx >/dev/null; then
   npm install -g --silent skills           # skills CLI (vercel-labs/skills)
   skills add vercel-labs/skills -g -y      # find-skills skill
