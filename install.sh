@@ -285,6 +285,26 @@ if command -v uv >/dev/null; then
 else
   echo "uv not found: skipping graphify"
 fi
+# Website Rebuilder (pantheonmarketing/claude-website-rebuilder, MIT): finds local businesses with outdated websites,
+# rebuilds them as a 4-page site and makes a BEFORE/AFTER pitch image. The repo is kept in ~/claude-website-rebuilder
+# because the skill runs its scripts/ from there. The Python playwright version is pinned to the pre-installed
+# browser when there is one (cloud sessions); otherwise `playwright install chromium` downloads its own.
+if [ -d ~/claude-website-rebuilder/.git ]; then git -C ~/claude-website-rebuilder pull -q --ff-only || true
+else git clone -q --depth 1 https://github.com/pantheonmarketing/claude-website-rebuilder.git ~/claude-website-rebuilder \
+  || echo "could not clone pantheonmarketing/claude-website-rebuilder: skipping"; fi
+if [ -d ~/claude-website-rebuilder/skills/website-rebuilder ]; then
+  rm -rf ~/.claude/skills/website-rebuilder
+  cp -r ~/claude-website-rebuilder/skills/website-rebuilder ~/.claude/skills/website-rebuilder
+  sed -i 's|^Run Claude Code from the repo folder so it can use `scripts/`\.|The scripts are in `~/claude-website-rebuilder/scripts/`: run them from that folder, or by full path.|' \
+    ~/.claude/skills/website-rebuilder/SKILL.md
+  pwv=$(node -e "console.log(require('playwright/package.json').version)" 2>/dev/null || true)
+  if [ -n "$pwv" ] && [ -d "${PLAYWRIGHT_BROWSERS_PATH:-/nonexistent}" ]; then
+    pip install -q --break-system-packages "playwright==$pwv" pillow || echo "website-rebuilder: pip install failed"
+  else
+    { pip install -q --break-system-packages playwright pillow && python3 -m playwright install chromium; } \
+      || echo "website-rebuilder: playwright/pillow install failed"
+  fi
+fi
 # SkillSpector (NVIDIA/SkillSpector): security scanner for agent skills. `skillspector scan <dir|repo-url|zip> --no-llm`
 # gives a 0-100 risk score before a skill is installed; it reads the skill, never runs it. Python 3.13 is pinned
 # because yara-python has no wheels for newer interpreters. The MCP server lets Claude call the scan as a tool.
