@@ -23,6 +23,8 @@ if git clone -q --depth 1 https://github.com/SallyRS/video-director.git "$tmp/sa
 else
   echo "could not clone SallyRS/video-director: skipping"
 fi
+# uv (astral-sh/uv): the Python package manager most installs below use. Installed from PyPI when missing.
+command -v uv >/dev/null || pip install -q --break-system-packages uv || echo "uv install failed: the uv steps below are skipped"
 # earshot (Leonxlnx/earshot): lets the agent listen to audio. CPU-only PyTorch, ~1.1 GB of models.
 if command -v uv >/dev/null; then
   uv tool install -q "earshot[mcp,llm] @ git+https://github.com/Leonxlnx/earshot" \
@@ -319,6 +321,35 @@ if command -v uv >/dev/null; then
   fi
 else
   echo "uv not found: skipping skillspector"
+fi
+# Developer tools from the reel "five projects every AI engineer should know" (uv is installed at the top).
+if command -v npm >/dev/null; then
+  # Supabase CLI (supabase/cli): `supabase init`, `supabase start` (local Postgres, auth, storage: needs Docker running),
+  # `supabase login` + `supabase link` for a hosted project.
+  npm install -g --silent supabase || echo "Supabase CLI install failed: skipping"
+  # Reference MCP servers, Node half (modelcontextprotocol/servers): mcp-server-filesystem <dir>..., mcp-server-memory,
+  # mcp-server-sequential-thinking. Teaching examples, not production code: installed as commands only and NOT
+  # registered with Claude Code, which already reads files, runs git and fetches pages itself.
+  npm install -g --silent @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-memory \
+    @modelcontextprotocol/server-sequential-thinking || echo "reference MCP servers (npm) install failed: skipping"
+else
+  echo "npm not found: skipping Supabase CLI and the Node reference MCP servers"
+fi
+if command -v uv >/dev/null; then
+  # LiteLLM proxy (BerriAI/litellm, ~800 MB): one OpenAI-format endpoint for 100+ model providers, with cost tracking.
+  # It refuses to start without a master key: LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)" litellm --config config.yaml
+  uv tool install -q 'litellm[proxy]' || echo "LiteLLM install failed: skipping"
+  # Open WebUI (open-webui/open-webui): a self-hosted ChatGPT-like page for Ollama or any OpenAI-format API
+  # (`open-webui serve`, then http://localhost:8080). CPU-only PyTorch when download.pytorch.org is reachable,
+  # otherwise the PyPI default with the CUDA libraries (~6.8 GB).
+  uv tool install -q --python 3.11 open-webui --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
+    || uv tool install -q --python 3.11 open-webui || echo "Open WebUI install failed: skipping"
+  # Reference MCP servers, Python half: mcp-server-git, mcp-server-fetch, mcp-server-time.
+  for s in mcp-server-git mcp-server-fetch mcp-server-time; do
+    uv tool install -q "$s" || echo "$s install failed: skipping"
+  done
+else
+  echo "uv not found: skipping LiteLLM, Open WebUI and the Python reference MCP servers"
 fi
 # Perplexity MCP server (perplexityai/modelcontextprotocol): web search inside Claude. Needs a paid API key,
 # so it is registered only when PERPLEXITY_API_KEY is set in the environment.
