@@ -1,0 +1,30 @@
+{
+  "organization": "",
+  "report_date": "",
+  "prepared_for": "",
+  "sources": ["file name, sheet or table each figure came from"],
+  "unit_is_outcomes": false,
+  "definitions": {
+    "positive": "the source's own definition, quoted",
+    "neutral": "the source's own definition, quoted",
+    "failed": "the source's own definition, quoted",
+    "other": {}
+  },
+  "methodology": {
+    "same_population": null,
+    "same_population_note": "",
+    "definition_changes": null,
+    "methodology_changes": null,
+    "pass_definition": null
+  },
+  "targets": {},
+  "segments_available": false,
+  "years": [
+    {"label": "Year 1", "positive": 0, "neutral": 0, "failed": 0, "other": {}, "reported_total": null,
+     "population": null, "tested_employees": null, "campaigns": null,
+     "failed_breakdown": {}, "positive_breakdown": {}, "repeat_failers": null, "duplicates": 0, "missing": 0},
+    {"label": "Year 2", "positive": 0, "neutral": 0, "failed": 0},
+    {"label": "Year 3", "positive": 0, "neutral": 0, "failed": 0}
+  ],
+  "assessor_notes": {}
+}
