@@ -1,0 +1,21 @@
+{
+  "is_sample": true,
+  "organization": "Sample Organization (invented data)",
+  "report_date": "2026-12-06",
+  "sources": ["Invented figures for demonstrating the report format"],
+  "definitions": {
+    "positive": "Recipient reported the simulated email with the report button.",
+    "neutral": "Recipient neither reported the email nor clicked a link.",
+    "failed": "Recipient clicked the link or submitted data."
+  },
+  "methodology": {"same_population": null, "definition_changes": false, "methodology_changes": null, "pass_definition": null},
+  "targets": {},
+  "years": [
+    {"label": "2023", "positive": 310, "neutral": 520, "failed": 270, "reported_total": 1100, "population": 1180, "tested_employees": 1100, "campaigns": 2,
+     "failed_breakdown": {"Clicked link": 205, "Submitted credentials": 65}},
+    {"label": "2024", "positive": 455, "neutral": 505, "failed": 190, "reported_total": 1150, "population": 1210, "tested_employees": 1150, "campaigns": 4,
+     "failed_breakdown": {"Clicked link": 150, "Submitted credentials": 40}},
+    {"label": "2025", "positive": 520, "neutral": 470, "failed": 215, "reported_total": 1200, "population": 1240, "tested_employees": 1205, "campaigns": 4,
+     "failed_breakdown": {"Clicked link": 160, "Submitted credentials": 55}}
+  ]
+}
