@@ -309,8 +309,9 @@ if git clone -q --depth 1 https://github.com/benjitaylor/skills.git "$tmp/benjit
 else
   echo "could not clone benjitaylor/skills: skipping stageshow"
 fi
-# EffectCraft (storytold/effectcraft): open-source motion graphics app with its own MCP server. Not installed from
-# here: run scripts/install-effectcraft.sh yourself (Linux), or scripts/install-effectcraft.ps1 on Windows.
+# EffectCraft (storytold/effectcraft): open-source motion graphics app with its own MCP server, plus two skills.
+# Linux x86_64 / arm64 into ~/.local, checksum checked. Windows: scripts/install-effectcraft.ps1.
+scripts/install-effectcraft.sh || true
 # Website Rebuilder (pantheonmarketing/claude-website-rebuilder, MIT): finds local businesses with outdated websites,
 # rebuilds them as a 4-page site and makes a BEFORE/AFTER pitch image. The repo is kept in ~/claude-website-rebuilder
 # because the skill runs its scripts/ from there. The Python playwright version is pinned to the pre-installed
