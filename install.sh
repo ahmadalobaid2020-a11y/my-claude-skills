@@ -296,6 +296,21 @@ if git clone -q --depth 1 https://github.com/zarazhangrui/frontend-slides.git "$
 else
   echo "could not clone zarazhangrui/frontend-slides: skipping"
 fi
+# Stageshow (benjitaylor/skills, MIT): faux product UI that looks like the real product, as a still or an animated
+# cursor demo, in React + CSS, with a kit, gold examples and scripts that film the result. `npm install` (~115 MB)
+# is what the example preview (`npm run dev`) and the filming scripts need. Filming uses an installed Chrome;
+# in a cloud session set CHROME_PATH=<repo>/scripts/chrome-nosandbox.sh.
+if git clone -q --depth 1 https://github.com/benjitaylor/skills.git "$tmp/benjitaylor-skills"; then
+  rm -rf ~/.claude/skills/stageshow
+  cp -r "$tmp/benjitaylor-skills/stageshow" ~/.claude/skills/stageshow
+  if command -v npm >/dev/null; then
+    (cd ~/.claude/skills/stageshow && npm install --silent --no-audit --no-fund) || echo "stageshow: npm install failed"
+  fi
+else
+  echo "could not clone benjitaylor/skills: skipping stageshow"
+fi
+# EffectCraft (storytold/effectcraft): open-source motion graphics app with its own MCP server. Not installed from
+# here: run scripts/install-effectcraft.sh yourself (Linux), or scripts/install-effectcraft.ps1 on Windows.
 # Website Rebuilder (pantheonmarketing/claude-website-rebuilder, MIT): finds local businesses with outdated websites,
 # rebuilds them as a 4-page site and makes a BEFORE/AFTER pitch image. The repo is kept in ~/claude-website-rebuilder
 # because the skill runs its scripts/ from there. The Python playwright version is pinned to the pre-installed
