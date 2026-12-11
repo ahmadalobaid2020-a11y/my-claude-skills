@@ -309,6 +309,23 @@ if git clone -q --depth 1 https://github.com/benjitaylor/skills.git "$tmp/benjit
 else
   echo "could not clone benjitaylor/skills: skipping stageshow"
 fi
+# Spec Kit (github/spec-kit, MIT): the `specify` CLI for spec-driven development, where the AI writes the spec and
+# the plan before any code. Its /speckit-* skills are per project: run `specify init . --integration claude` in one.
+if command -v uv >/dev/null; then
+  uv tool install -q specify-cli || echo "spec-kit (specify-cli) install failed: skipping"
+else
+  echo "uv not found: skipping spec-kit"
+fi
+# Blueprint (Nyxera0x/blueprint, MIT): a floor plan, a pen sketch or reference images turned into a 3D house in Blender,
+# as code, then a film of it building itself. The repo's docs/ (20 MB of README GIFs) is left out. Rendering needs
+# Blender 4.2+ on PATH and in practice an NVIDIA GPU, so it is for your own computer: this script does not install Blender.
+if git clone -q --depth 1 https://github.com/Nyxera0x/blueprint.git "$tmp/blueprint"; then
+  rm -rf ~/.claude/skills/blueprint && mkdir -p ~/.claude/skills/blueprint
+  (cd "$tmp/blueprint" && cp -r SKILL.md LICENSE run_sfx.py houses kit sfx tools ~/.claude/skills/blueprint/)
+  pip install -q --break-system-packages pillow numpy opencv-python-headless || echo "blueprint: pip install failed"
+else
+  echo "could not clone Nyxera0x/blueprint: skipping"
+fi
 # EffectCraft (storytold/effectcraft): open-source motion graphics app with its own MCP server, plus two skills.
 # Linux x86_64 / arm64 into ~/.local, checksum checked. Windows: scripts/install-effectcraft.ps1.
 scripts/install-effectcraft.sh || true
