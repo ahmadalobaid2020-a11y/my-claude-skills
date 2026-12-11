@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>جولة افتراضية ثلاثية الأبعاد — الدور الأرضي</title>
+<meta name="claude:search" content="جولة افتراضية ثلاثية الأبعاد تفاعلية لدور أرضي سكني مبنية بـ Three.js من مخطط معماري. يتجول الزائر بمنظور الشخص الأول بمفاتيح WASD والماوس أو باللمس، ويبدّل بين ثلاثة أنماط ديكور: عصري وإسكندنافي وفاخر دافئ، ويفتح عرضًا علويًا بلا سقف. 3D floor plan walkthrough, virtual house tour, interior design style switcher.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#10203a;--ink2:#1b3358;--paper:#f6f1e4;--brass:#d2a54e;--line:rgba(246,241,228,.22)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c1626;color:var(--paper);font-family:"Readex Pro","SF Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#view{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:grab}
+.bar{position:fixed;z-index:5;display:flex;gap:8px;align-items:center;opacity:0;pointer-events:none;transition:opacity .4s}
+.started .bar{opacity:1;pointer-events:auto}
+#topbar{top:max(12px,env(safe-area-inset-top));inset-inline:12px;justify-content:space-between;flex-wrap:wrap}
+#bottombar{bottom:max(14px,env(safe-area-inset-bottom));inset-inline:0;justify-content:center;pointer-events:none}
+.started #bottombar{pointer-events:none}
+.plate{background:rgba(16,32,58,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 30px rgba(5,12,24,.35)}
+#where{padding:8px 14px;display:flex;flex-direction:column;gap:1px;min-width:132px;border-inline-start:3px solid var(--brass)}
+#where small{font-size:11px;font-weight:300;opacity:.7}
+#room{font-size:17px;font-weight:600;line-height:1.3}
+.tools{display:flex;gap:8px;align-items:stretch}
+button,select{font:inherit;color:inherit;cursor:pointer}
+#topBtn,#rooms{padding:10px 14px;font-size:14px;font-weight:400;background:rgba(16,32,58,.82);border:1px solid var(--line);border-radius:4px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#topBtn{display:flex;gap:8px;align-items:center}
+#topBtn svg{width:16px;height:16px}
+#topBtn[aria-pressed=true]{background:var(--brass);color:var(--ink);border-color:var(--brass);font-weight:600}
+#rooms{appearance:none;-webkit-appearance:none;max-width:44vw}
+#rooms option{color:#10203a;background:#fff}
+#styles{pointer-events:auto;display:flex;padding:4px;gap:4px}
+#styles button{border:0;background:transparent;padding:9px 16px;border-radius:2px;font-size:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+#styles button i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.5);flex:none}
+#styles button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:600}
+button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#hint{position:fixed;z-index:4;bottom:74px;inset-inline:0;text-align:center;font-size:12.5px;font-weight:300;opacity:0;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none;transition:opacity .4s}
+.started #hint{opacity:.9}
+#hint .t{display:none}.top #hint .w{display:none}.top #hint .t{display:inline}
+@media (pointer:coarse){.k{display:none}}@media (pointer:fine){.f{display:none}}
+#cross{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:3;pointer-events:none;opacity:0}
+.started:not(.top) #cross{opacity:1}
+#joy{position:fixed;z-index:4;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:1px solid rgba(246,241,228,.45);background:rgba(16,32,58,.25);display:none;pointer-events:none}
+#joy.on{display:block}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(246,241,228,.8)}
+#start{position:fixed;inset:0;z-index:10;display:grid;place-items:end start;padding:clamp(20px,6vw,64px);background:linear-gradient(200deg,rgba(16,32,58,.1) 20%,rgba(16,32,58,.92) 78%);transition:opacity .5s}
+.started #start{opacity:0;pointer-events:none}
+#start .in{max-width:520px}
+#start h1{margin:0 0 10px;font-size:clamp(30px,6.4vw,54px);font-weight:600;line-height:1.25;letter-spacing:0}
+#start p{margin:0 0 22px;font-size:15px;font-weight:300;line-height:1.9;max-width:44ch;opacity:.92}
+#start dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 26px;font-size:13.5px;font-weight:300}
+#start dt{color:var(--brass);font-weight:400}#start dd{margin:0}
+#go{background:var(--brass);color:var(--ink);border:0;border-radius:3px;padding:14px 30px;font-size:17px;font-weight:600}
+#go:hover{background:#e2b961}
+@media (max-width:560px){#styles button{padding:9px 11px;font-size:13px}#topBtn,#rooms{padding:9px 10px;font-size:13px}#where{min-width:0}#hint{bottom:70px;font-size:11.5px}}
+</style>
+</head>
+<body>
+<div id="topbar" class="bar">
+  <div id="where" class="plate"><small>أنت الآن في</small><span id="room">الحديقة الأمامية</span></div>
+  <div class="tools">
+    <select id="rooms" aria-label="انتقل إلى غرفة">
+      <option value="">انتقل إلى…</option>
+      <option value="entry">المدخل الخارجي</option>
+      <option value="hall">بهو المدخل</option>
+      <option value="majlis">مجلس الرجال</option>
+      <option value="dining">الطعام</option>
+      <option value="stairs">الصالة والدرج</option>
+      <option value="living">المعيشة</option>
+      <option value="reading">ركن القراءة</option>
+      <option value="kitchen">المطبخ</option>
+      <option value="court">الفناء الداخلي</option>
+      <option value="maid">غرفة العاملة</option>
+      <option value="annex">المجلس الخارجي</option>
+    </select>
+    <button id="topBtn" aria-pressed="false" title="T"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="13" height="13"/><path d="M1.5 7h6v7.5M7.5 4V1.5M11 7h3.5"/></svg><span>عرض علوي</span></button>
+  </div>
+</div>
+<div id="hint">
+  <span class="w"><span class="k">W A S D للحركة · الماوس للنظر · Shift للسرعة · T عرض علوي · 1 2 3 الأنماط · Esc لتحرير المؤشر</span><span class="f">يسار الشاشة للحركة · يمينها للنظر</span></span>
+  <span class="t"><span class="k">اسحب للتحريك · العجلة للتقريب · انقر مرتين على أي غرفة للنزول إليها</span><span class="f">اسحب للتحريك · قرّب بإصبعين · انقر مرتين على غرفة للنزول إليها</span></span>
+</div>
+<div id="bottombar" class="bar">
+  <div id="styles" class="plate" role="group" aria-label="نمط الديكور">
+    <button data-style="modern" aria-pressed="true"><i style="background:#3a3f47"></i>عصري</button>
+    <button data-style="scandi" aria-pressed="false"><i style="background:#dcbf93"></i>إسكندنافي</button>
+    <button data-style="luxe" aria-pressed="false"><i style="background:#7a2f2a"></i>فاخر دافئ</button>
+  </div>
+</div>
+<div id="cross"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="start"><div class="in">
+  <h1>تجوّل في الدور الأرضي قبل أن يُبنى</h1>
+  <p>المخطط نفسه بمقياسه الحقيقي: أرض 13.24 × 36.02 م، جدران وأبواب ونوافذ في مواضعها، وضوء نهار يدخل من النوافذ والمنور.</p>
+  <dl>
+    <dt>الحركة</dt><dd><span class="k">W A S D والماوس</span><span class="f">يسار الشاشة للمشي، يمينها للنظر</span></dd>
+    <dt>الأنماط</dt><dd>عصري، إسكندنافي، فاخر دافئ بنقرة واحدة</dd>
+    <dt>عرض علوي</dt><dd>يُزال السقف وتنزل إلى أي غرفة بنقرتين</dd>
+  </dl>
+  <button id="go">ابدأ الجولة</button>
+</div></div>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>
