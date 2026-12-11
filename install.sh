@@ -309,6 +309,13 @@ if git clone -q --depth 1 https://github.com/benjitaylor/skills.git "$tmp/benjit
 else
   echo "could not clone benjitaylor/skills: skipping stageshow"
 fi
+# Spec Kit (github/spec-kit, MIT): the `specify` CLI for spec-driven development, where the AI writes the spec and
+# the plan before any code. Its /speckit-* skills are per project: run `specify init . --integration claude` in one.
+if command -v uv >/dev/null; then
+  uv tool install -q specify-cli || echo "spec-kit (specify-cli) install failed: skipping"
+else
+  echo "uv not found: skipping spec-kit"
+fi
 # EffectCraft (storytold/effectcraft): open-source motion graphics app with its own MCP server, plus two skills.
 # Linux x86_64 / arm64 into ~/.local, checksum checked. Windows: scripts/install-effectcraft.ps1.
 scripts/install-effectcraft.sh || true
