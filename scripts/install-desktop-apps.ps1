@@ -4,7 +4,7 @@
     HandBrake  shrink or convert video files             https://github.com/HandBrake/HandBrake
     Joplin     notes that sync between your devices      https://github.com/laurent22/joplin
     Bitwarden  password manager                          https://github.com/bitwarden/clients
-    AppFlowy   notes, databases and project boards on your own devicehttps://github.com/AppFlowy-IO/AppFlowy
+    AppFlowy   notes, databases and boards kept locally  https://github.com/AppFlowy-IO/AppFlowy
     Cap        screen recording with a share link        https://github.com/CapSoftware/Cap
     OpenWhispr dictation: speak and it types             https://github.com/OpenWhispr/openwhispr
 
@@ -16,13 +16,13 @@
 param([string[]]$Only)
 
 $apps = [ordered]@{
-    ShareX    = "ShareX.ShareX"
-    HandBrake = "HandBrake.HandBrake"
-    Joplin    = "Joplin.Joplin"
-    Bitwarden = "Bitwarden.Bitwarden"
-    AppFlowy  = "AppFlowy.AppFlowy"
-    Cap       = "CapSoftware.Cap"
-    OpenWhispr= "OpenWhispr.OpenWhispr"
+    ShareX     = "ShareX.ShareX"
+    HandBrake  = "HandBrake.HandBrake"
+    Joplin     = "Joplin.Joplin"
+    Bitwarden  = "Bitwarden.Bitwarden"
+    AppFlowy   = "AppFlowy.AppFlowy"
+    Cap        = "CapSoftware.Cap"
+    OpenWhispr = "OpenWhispr.OpenWhispr"
 }
 
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
