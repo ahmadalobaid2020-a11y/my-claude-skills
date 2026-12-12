@@ -427,4 +427,49 @@ if command -v claude >/dev/null && ! claude mcp get ootto >/dev/null 2>&1; then
   claude mcp add --transport http ootto https://mcp.ootto.ai/mcp --scope user \
     || echo "ootto MCP registration failed: skipping"
 fi
+# Video ShotCraft (Vincentwei1021/video-shotcraft, Apache-2.0): cinematic product videos from a frontend project or a
+# webpage, with Remotion, real page captures, shot cards, beat sync and sound design. Skill text is in Chinese.
+# The whole repo is the skill (template/, assets/, demos/, references/); `npm install` runs per video project.
+if git clone -q --depth 1 https://github.com/Vincentwei1021/video-shotcraft.git "$tmp/video-shotcraft"; then
+  rm -rf ~/.claude/skills/video-shotcraft "$tmp/video-shotcraft/.git"
+  cp -r "$tmp/video-shotcraft" ~/.claude/skills/video-shotcraft
+else
+  echo "could not clone Vincentwei1021/video-shotcraft: skipping"
+fi
+# pixelfx (patch-gg/pixelfx, MIT): 244 pixel art effects written as code, and a skill that finds, recolors, exports
+# and makes them. The skill works inside a checkout of the library, kept in ~/pixelfx. Node 18+ only, no npm install.
+if [ -d ~/pixelfx/.git ]; then git -C ~/pixelfx pull -q --ff-only || true
+else git clone -q --depth 1 https://github.com/patch-gg/pixelfx.git ~/pixelfx || echo "could not clone patch-gg/pixelfx: skipping"; fi
+if [ -d ~/pixelfx/skills/pixelfx ]; then
+  rm -rf ~/.claude/skills/pixelfx
+  cp -r ~/pixelfx/skills/pixelfx ~/.claude/skills/pixelfx
+  sed -i 's|^1\. Work in a pixelfx checkout\. |1. Work in a pixelfx checkout: `install.sh` keeps one in `~/pixelfx`. |' ~/.claude/skills/pixelfx/SKILL.md
+fi
+# Lemo-Opuscar (lemomo-ai/lemo-opuscar): 99 film styles made entirely in code. The skill's setup.sh keeps the style
+# library in ~/lemo-opuscar (a sparse clone). Its render packages are not installed here: the skill runs
+# `setup.sh deps` (a few minutes) before the first film.
+if git clone -q --depth 1 --filter=blob:none --sparse https://github.com/lemomo-ai/lemo-opuscar.git "$tmp/lemo-opuscar" \
+  && git -C "$tmp/lemo-opuscar" sparse-checkout set plugin/skills/lemo-opuscar 2>/dev/null; then
+  rm -rf ~/.claude/skills/lemo-opuscar
+  cp -r "$tmp/lemo-opuscar/plugin/skills/lemo-opuscar" ~/.claude/skills/lemo-opuscar
+  (cd "$HOME" && sh ~/.claude/skills/lemo-opuscar/scripts/setup.sh >/dev/null) || echo "lemo-opuscar: library download failed"
+else
+  echo "could not clone lemomo-ai/lemo-opuscar: skipping"
+fi
+# librosa (ISC): beat, tempo and onset analysis in Python, for cutting video on the music.
+pip install -q --break-system-packages librosa || echo "librosa install failed: skipping"
+# Manim Community (MIT): math and explainer animation in Python, the `manim` command. Installed as a uv tool, in its
+# own environment. LaTeX formulas (MathTex) need a TeX install, which this script does not add; Text() works without.
+if command -v uv >/dev/null; then
+  uv tool install -q manim || echo "manim install failed: skipping"
+else
+  echo "uv not found: skipping manim"
+fi
+# MCP for Blender (ahujasid/mcp-for-blender, formerly blender-mcp; a community project): Claude drives a running
+# Blender. It needs Blender open on the same machine with the add-on on, so it is registered only where Blender is
+# installed: after this, run `uvx mcp-for-blender install-addon` once and enable the add-on in Blender.
+if command -v blender >/dev/null && command -v uvx >/dev/null && command -v claude >/dev/null \
+  && ! claude mcp get blender >/dev/null 2>&1; then
+  claude mcp add blender --scope user -- uvx mcp-for-blender || echo "blender MCP registration failed: skipping"
+fi
 echo "installed: $(ls skills | tr '\n' ' ')"
