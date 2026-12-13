@@ -199,6 +199,26 @@ if git clone -q --depth 1 https://github.com/Clipwing/skills.git "$tmp/clipwing"
 else
   echo "could not clone Clipwing/skills: skipping"
 fi
+# Lenis (darkroomengineering/lenis, MIT): smooth scroll for websites; the skill is its authors' setup and debugging guide
+# (CSS, the frame loop, GSAP ScrollTrigger sync, React / Next.js / Vue). The skills CLI rejects its header (an unquoted
+# ": " in the description), so the skill is copied here and the description quoted.
+if git clone -q --depth 1 https://github.com/darkroomengineering/lenis.git "$tmp/lenis"; then
+  rm -rf ~/.claude/skills/lenis
+  cp -r "$tmp/lenis/skills/lenis" ~/.claude/skills/lenis
+  grep -q '^description: [^"].*: ' ~/.claude/skills/lenis/SKILL.md && ! grep -q '^description: .*"' ~/.claude/skills/lenis/SKILL.md \
+    && sed -i '0,/^description: \(.*\)$/s//description: "\1"/' ~/.claude/skills/lenis/SKILL.md
+else
+  echo "could not clone darkroomengineering/lenis: skipping"
+fi
+# React Bits (DavidHDev/react-bits, MIT + Commons Clause): 215+ animated React components, copied into a project one
+# at a time. This repo's react-bits skill says how; only the list of free components is downloaded here.
+curl -fsSL https://raw.githubusercontent.com/DavidHDev/react-bits/main/public/llms.txt 2>/dev/null \
+  | sed '/^## React Bits Pro/,$d' > "$tmp/react-bits-catalog.md" || true
+if [ -s "$tmp/react-bits-catalog.md" ]; then
+  cp "$tmp/react-bits-catalog.md" ~/.claude/skills/react-bits/catalog.md
+else
+  echo "could not download the React Bits component list: skipping"
+fi
 rm -rf "$tmp"
 # MarkItDown (microsoft/markitdown): PDF, Word, PowerPoint, Excel, images and more to Markdown (`markitdown file.pdf -o file.md`).
 # The Windows right-click menu entry is separate: scripts/install-markitdown-context-menu.ps1.
@@ -258,7 +278,9 @@ if command -v npx >/dev/null; then
   # transitions.dev (Jakubantalik/transitions.dev): ready CSS transitions; transitions-dev and transitions-polish.
   # stitch-skills (google-labs-code/stitch-skills): 16 skills for Google Stitch, design to code and back.
   #   They need the Stitch MCP server and a Stitch API key at use time; neither is set up here.
-  for r in Nutlope/hallmark Jakubantalik/transitions.dev google-labs-code/stitch-skills; do
+  # gsap-skills (greensock/gsap-skills, MIT): GSAP's official 8 skills (core, timeline, ScrollTrigger, plugins,
+  #   utils, React, other frameworks, performance). GSAP itself is added per project with `npm install gsap`.
+  for r in Nutlope/hallmark Jakubantalik/transitions.dev google-labs-code/stitch-skills greensock/gsap-skills; do
     skills add "$r" -g -y || echo "$r install failed: skipping"
   done
   # ui-ux-pro-max only: the repo's other skills have plain names (design, brand, slides) and are left out.
