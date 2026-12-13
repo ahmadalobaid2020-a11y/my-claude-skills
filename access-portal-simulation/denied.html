@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!--
+  AUTHORIZED SECURITY-AWARENESS SIMULATION — "Access Denied" landing page.
+  Silent variant: shows only an access-denied message, by design. Debrief
+  participants separately. No real organization is named or impersonated.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Access Denied</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0e1a24;
+      color: #e8eef4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .box {
+      max-width: 460px;
+      text-align: center;
+    }
+    .icon {
+      width: 68px; height: 68px; margin: 0 auto 22px;
+      border-radius: 50%;
+      background: rgba(214, 69, 65, 0.12);
+      border: 1px solid rgba(214, 69, 65, 0.4);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .icon svg { width: 34px; height: 34px; }
+    h1 { font-size: 24px; margin: 0 0 10px; font-weight: 600; }
+    p { margin: 0 0 6px; color: #9fb0bf; font-size: 15px; line-height: 1.5; }
+    .code { margin-top: 18px; font-size: 12px; color: #607284; letter-spacing: .04em; }
+  </style>
+</head>
+<body>
+  <main class="box" role="main">
+    <div class="icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#d64541" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+      </svg>
+    </div>
+    <h1>Access Denied</h1>
+    <p>You are not authorized to access this resource.</p>
+    <p>Access is denied.</p>
+    <div class="code">ERROR 403 &middot; ACCESS_DENIED</div>
+  </main>
+</body>
+</html>
