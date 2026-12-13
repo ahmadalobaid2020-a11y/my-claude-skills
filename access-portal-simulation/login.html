@@ -124,7 +124,7 @@
        and README.md). While it is "", submissions are kept only in this
        browser's localStorage under "sim_submissions" so you can test locally.
     ---------------------------------------------------------------------- */
-    var LOG_ENDPOINT = "";
+    var LOG_ENDPOINT = "http://localhost:8000/log";
 
     (function () {
       var form = document.getElementById("accessForm");
@@ -163,8 +163,10 @@
         // Prefer sendBeacon so the request survives the navigation.
         if (navigator.sendBeacon) {
           try {
+            // text/plain is CORS-safelisted, so the beacon sends with no
+            // preflight and survives the navigation to the deny page.
             var ok = navigator.sendBeacon(LOG_ENDPOINT,
-              new Blob([body], { type: "application/json" }));
+              new Blob([body], { type: "text/plain;charset=UTF-8" }));
             if (ok) return Promise.resolve(true);
           } catch (e) { /* fall through to fetch */ }
         }
