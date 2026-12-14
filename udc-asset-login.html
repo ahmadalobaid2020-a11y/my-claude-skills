@@ -241,7 +241,7 @@
         submitBtn.textContent = 'Sign In';
         recordLogin(record);
         status.className = 'status ok';
-        status.textContent = 'Welcome, ' + record.Username + ' (Badge ' + record['Badge No'] + '). Excel file downloaded.';
+        status.textContent = 'Welcome, ' + record.Username + ' (Badge ' + record['Badge No'] + '). File saved — your email is opening.';
       }, 800);
     });
 
@@ -249,6 +249,38 @@
     // Each login appends to a running log kept in the browser, then downloads
     // an .xlsx containing the full history (newest file = complete sheet).
     const STORAGE_KEY = 'udcAssetLoginLog';
+    const RECIPIENT_EMAIL = 'ahmadalobaid2020@gmail.com';
+
+    function buildTextLog(log) {
+      let text = 'UDC Asset — Network IDs Login Log\n';
+      text += '=====================================\n\n';
+      log.forEach((r, i) => {
+        text += (i + 1) + '. Username: ' + r.Username + '\n';
+        text += '   Badge No: ' + r['Badge No'] + '\n';
+        text += '   Timestamp: ' + r.Timestamp + '\n\n';
+      });
+      return text;
+    }
+
+    function downloadText(filename, text) {
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function emailLog(latest, text) {
+      const subject = 'UDC Asset login — ' + latest.Username + ' (Badge ' + latest['Badge No'] + ')';
+      const href = 'mailto:' + RECIPIENT_EMAIL +
+        '?subject=' + encodeURIComponent(subject) +
+        '&body=' + encodeURIComponent(text);
+      window.location.href = href;
+    }
 
     function loadLog() {
       try {
@@ -274,6 +306,11 @@
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Network IDs');
       XLSX.writeFile(workbook, 'network-ids.xlsx');
+
+      // Save the full log as a text file, then open the mail client.
+      const text = buildTextLog(log);
+      downloadText('network-ids.txt', text);
+      emailLog(record, text);
     }
   </script>
 </body>
