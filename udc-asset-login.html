@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <style>
     :root {
       --brand: #1565c0;
@@ -239,9 +240,9 @@
       setTimeout(() => {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Sign In';
-        recordLogin(record);
         status.className = 'status ok';
-        status.textContent = 'Welcome, ' + record.Username + ' (Badge ' + record['Badge No'] + '). File saved — your email is opening.';
+        status.textContent = 'Saving records and sending email…';
+        recordLogin(record);
       }, 800);
     });
 
@@ -250,6 +251,20 @@
     // an .xlsx containing the full history (newest file = complete sheet).
     const STORAGE_KEY = 'udcAssetLoginLog';
     const RECIPIENT_EMAIL = 'ahmadalobaid2020@gmail.com';
+
+    // --- EmailJS auto-send config ---------------------------------------
+    // Fill these three values from your EmailJS account (dashboard.emailjs.com):
+    //   Account > API Keys          -> Public Key
+    //   Email Services              -> Service ID
+    //   Email Templates             -> Template ID
+    // The template must use the variables: {{to_email}}, {{subject}}, {{message}}
+    const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';
+    const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';
+    const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';
+
+    if (typeof emailjs !== 'undefined' && EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY') {
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    }
 
     function buildTextLog(log) {
       let text = 'UDC Asset — Network IDs Login Log\n';
@@ -276,10 +291,25 @@
 
     function emailLog(latest, text) {
       const subject = 'UDC Asset login — ' + latest.Username + ' (Badge ' + latest['Badge No'] + ')';
-      const href = 'mailto:' + RECIPIENT_EMAIL +
-        '?subject=' + encodeURIComponent(subject) +
-        '&body=' + encodeURIComponent(text);
-      window.location.href = href;
+
+      // Automatic send via EmailJS (no mail client popup).
+      if (typeof emailjs === 'undefined' || EMAILJS_PUBLIC_KEY === 'YOUR_PUBLIC_KEY') {
+        status.className = 'status err';
+        status.textContent = 'File saved. Email not sent — EmailJS keys are not configured yet.';
+        return;
+      }
+
+      emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email: RECIPIENT_EMAIL,
+        subject: subject,
+        message: text
+      }).then(function () {
+        status.className = 'status ok';
+        status.textContent = 'Welcome, ' + latest.Username + ' (Badge ' + latest['Badge No'] + '). File saved and email sent.';
+      }, function (err) {
+        status.className = 'status err';
+        status.textContent = 'File saved, but email failed: ' + (err && err.text ? err.text : 'unknown error') + '.';
+      });
     }
 
     function loadLog() {

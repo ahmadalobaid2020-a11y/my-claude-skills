@@ -1,0 +1,16 @@
+{
+  "name": "udc-asset-backend",
+  "version": "1.0.0",
+  "description": "UDC Asset login backend: logs Username + Badge No and emails the records automatically.",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "nodemailer": "^6.9.14",
+    "xlsx": "^0.18.5"
+  }
+}
