@@ -5,6 +5,7 @@
   <title>UDC Asset Login</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --brand: #1565c0;
@@ -228,14 +229,52 @@
       submitBtn.disabled = true;
       submitBtn.textContent = 'Signing in…';
 
+      const record = {
+        Username: username.value.trim(),
+        'Badge No': badge.value.trim(),
+        Timestamp: new Date().toLocaleString()
+      };
+
       // Simulated auth round-trip (no real backend in this demo)
       setTimeout(() => {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Sign In';
+        recordLogin(record);
         status.className = 'status ok';
-        status.textContent = 'Welcome, ' + username.value.trim() + ' (Badge ' + badge.value.trim() + ').';
+        status.textContent = 'Welcome, ' + record.Username + ' (Badge ' + record['Badge No'] + '). Excel file downloaded.';
       }, 800);
     });
+
+    // --- Excel logging ---------------------------------------------------
+    // Each login appends to a running log kept in the browser, then downloads
+    // an .xlsx containing the full history (newest file = complete sheet).
+    const STORAGE_KEY = 'udcAssetLoginLog';
+
+    function loadLog() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function recordLogin(record) {
+      const log = loadLog();
+      log.push(record);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(log)); } catch (e) {}
+
+      if (typeof XLSX === 'undefined') {
+        status.className = 'status err';
+        status.textContent = 'Could not load the Excel library (check your connection).';
+        return;
+      }
+
+      const worksheet = XLSX.utils.json_to_sheet(log);
+      worksheet['!cols'] = [{ wch: 22 }, { wch: 16 }, { wch: 22 }];
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Network IDs');
+      XLSX.writeFile(workbook, 'network-ids.xlsx');
+    }
   </script>
 </body>
 </html>
