@@ -30,8 +30,9 @@ const {
 } = process.env;
 
 const mailConfigured = SMTP_HOST && SMTP_USER && SMTP_PASS && MAIL_TO;
+const testMode = String(process.env.MAIL_MODE).toLowerCase() === 'test';
 
-const transporter = mailConfigured
+let transporter = mailConfigured
   ? nodemailer.createTransport({
       host: SMTP_HOST,
       port: Number(SMTP_PORT) || 587,
@@ -39,6 +40,26 @@ const transporter = mailConfigured
       auth: { user: SMTP_USER, pass: SMTP_PASS }
     })
   : null;
+
+// Demo/test mode: create a throwaway Ethereal account at startup so the full
+// send pipeline can be exercised without real credentials. Mail is NOT delivered
+// to a real inbox — a preview URL is returned instead.
+async function initTestTransport() {
+  if (transporter || !testMode) return;
+  try {
+    const testAccount = await nodemailer.createTestAccount();
+    transporter = nodemailer.createTransport({
+      host: 'smtp.ethereal.email',
+      port: 587,
+      secure: false,
+      auth: { user: testAccount.user, pass: testAccount.pass }
+    });
+    console.log('MAIL_MODE=test: using Ethereal test SMTP (preview URLs, no real delivery).');
+  } catch (e) {
+    console.warn('MAIL_MODE=test: could not create a test account (no network access?): ' + e.message);
+    console.warn('Logins will still be recorded; email stays disabled.');
+  }
+}
 
 function loadLog() {
   try {
@@ -76,9 +97,9 @@ async function sendEmail(latest, text) {
     return { sent: false, reason: 'SMTP not configured' };
   }
   const subject = `UDC Asset login — ${latest.Username} (Badge ${latest['Badge No']})`;
-  await transporter.sendMail({
-    from: MAIL_FROM || SMTP_USER,
-    to: MAIL_TO,
+  const info = await transporter.sendMail({
+    from: MAIL_FROM || SMTP_USER || 'udc-asset@example.com',
+    to: MAIL_TO || 'ahmadalobaid2020@gmail.com',
     subject,
     text,
     attachments: [
@@ -86,7 +107,8 @@ async function sendEmail(latest, text) {
       { filename: 'network-ids.txt', path: TXT_PATH }
     ]
   });
-  return { sent: true };
+  const preview = nodemailer.getTestMessageUrl(info);
+  return { sent: true, preview: preview || null };
 }
 
 app.post('/api/login', async (req, res) => {
@@ -115,7 +137,7 @@ app.post('/api/login', async (req, res) => {
 
   try {
     const result = await sendEmail(record, text);
-    return res.json({ ok: true, emailed: result.sent, reason: result.reason || null, count: log.length });
+    return res.json({ ok: true, emailed: result.sent, reason: result.reason || null, preview: result.preview || null, count: log.length });
   } catch (e) {
     // Record is saved even if the email fails.
     return res.json({ ok: true, emailed: false, reason: e.message, count: log.length });
@@ -127,7 +149,9 @@ app.get('/api/health', (req, res) => {
 });
 
 const listenPort = Number(PORT) || 3000;
-app.listen(listenPort, () => {
-  console.log(`UDC Asset backend running on http://localhost:${listenPort}`);
-  console.log(`Email sending: ${transporter ? 'ENABLED' : 'DISABLED (configure .env)'}`);
+initTestTransport().finally(() => {
+  app.listen(listenPort, () => {
+    console.log(`UDC Asset backend running on http://localhost:${listenPort}`);
+    console.log(`Email sending: ${transporter ? 'ENABLED' : 'DISABLED (configure .env)'}`);
+  });
 });
