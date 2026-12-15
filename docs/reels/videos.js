@@ -13,6 +13,11 @@
 //     description: "A short line about it.", featured: true },
 
 window.REELS = [
+  {"title": "أمين واتصال البنك المزيف", "category": "أمين", "src": "media/ameen-05-fake-bank-call.mp4", "poster": "../reels/media/ameen-05-fake-bank-call.jpg", "description": "متصل يدّعي أنه البنك ويطلب الرقم السري للتحديث. أمين عنده القسم المناسب له: الدرج."},
+  {"title": "أمين ورسالة «ربحت سيارة!»", "category": "أمين", "src": "media/ameen-04-car-prize.mp4", "poster": "../reels/media/ameen-04-car-prize.jpg", "description": "رسالة جائزة تطلب رمز التحقق. أمين فرح لحظة، ثم انتبه قبل أن يرسله."},
+  {"title": "أمين والتحقق بخطوتين", "category": "أمين", "src": "media/ameen-03-two-step.mp4", "poster": "../reels/media/ameen-03-two-step.jpg", "description": "كلمة المرور وحدها لا تكفي. فعّل التحقق بخطوتين."},
+  {"title": "أمين وواي فاي المقهى المجاني", "category": "أمين", "src": "media/ameen-02-cafe-wifi.mp4", "poster": "../reels/media/ameen-02-cafe-wifi.jpg", "description": "شبكة مفتوحة بلا كلمة مرور في المقهى. أمين يفكر مرتين قبل أن يتصل."},
+  {"title": "أمين ورسالة الشحنة المزيفة", "category": "أمين", "src": "media/ameen-01-fake-delivery.mp4", "poster": "../reels/media/ameen-01-fake-delivery.jpg", "description": "رسالة تقول إن شحنتك معلّقة ومعها رابط. أمين لا يضغط."},
   {"title": "٥٦ مهارة موشن جرافيك في مستودع واحد", "category": "مهارات Claude", "src": "https://www.youtube.com/shorts/8IuSblo3M0c", "description": "٥٦ مهارة مقسّمة ١٩ حزمة: للريلز، للإعلانات، للشروحات ورسوم البيانات.", "featured": true},
   {"title": "Claude يشتغل كمصمم موشن: bang-motion", "category": "مهارات Claude", "src": "https://www.youtube.com/shorts/_NKwg275Yq4", "description": "افتتاحيات، عروض منتجات، عناوين متحركة وشروحات، وكلها ملف واحد يشتغل في المتصفح."},
   {"title": "حوّل مشروعك لفيديو إعلان بكلمة وحدة: brag", "category": "مهارات Claude", "src": "https://www.youtube.com/shorts/TSylcfSbPcg", "description": "مهارة تحوّل مشروعك لفيديو إعلان قصير، معه موسيقى وحركة ونص جاهز للنشر."},
