@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل هوية أمين</title>
+<meta name="description" content="دليل هوية شخصية «أمين»، الشاب الكرتوني ثلاثي الأبعاد الذي يقدّم ريلز توعوية عن الأمن السيبراني. يشرح الاسم والشكل والألوان والطباع، والفرق بين الريل الجاد والريل المرح، وقالب الريل وقائمة المواضيع. صفحة عربية بألوان كحلي وكهرماني. Ameen brand character guide, mascot style guide, cybersecurity awareness reels.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: one right-to-left reading column; the character stands beside the opening statement,
+   then numbered-free sections separated by space; colour appears only where Ameen wears it. */
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --fg: #171d33;
+  --muted: #56607a;
+  --line: #d9dee9;
+  --navy: #1e2a4a;
+  --amber: #e8a13a;
+  --amber-ink: #8a5606;
+  --teal: #24545c;
+  --paper: #fcf6e8;          /* the sheet colour behind every picture of Ameen */
+  --serious: #1e2a4a;
+  --serious-fg: #f3f5f9;
+  --fun: #fbe7c4;
+  --fun-fg: #4a2f03;
+  --display: "Alexandria", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10142a; --surface: #181e38; --fg: #eef1f8; --muted: #a6aec6; --line: #2c3557;
+    --navy: #8fa3df; --amber: #f0b253; --amber-ink: #f0b253; --teal: #7fc0c8;
+    --serious: #0a0d1c; --serious-fg: #eef1f8; --fun: #3b2a0a; --fun-fg: #fbe7c4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10142a; --surface: #181e38; --fg: #eef1f8; --muted: #a6aec6; --line: #2c3557;
+  --navy: #8fa3df; --amber: #f0b253; --amber-ink: #f0b253; --teal: #7fc0c8;
+  --serious: #0a0d1c; --serious-fg: #eef1f8; --fun: #3b2a0a; --fun-fg: #fbe7c4;
+  color-scheme: dark;
+}
+* { box-sizing: border-box } body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.85; }
+.page { direction: rtl; max-width: 980px; margin: 0 auto; padding-block: 28px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 64px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.35; }
+h1 { font-size: clamp(2.6rem, 9vw, 4.6rem); font-weight: 800; color: var(--navy); line-height: 1.1; }
+h2 { font-size: 1.55rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; max-width: 62ch; }
+ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+section { display: flex; flex-direction: column; gap: 20px; }
+.lede { color: var(--muted); }
+.kicker { font-family: var(--display); font-weight: 500; font-size: .95rem; color: var(--amber-ink); }
+
+/* opening */
+.intro { display: grid; grid-template-columns: 1fr minmax(0, 300px); gap: 32px; align-items: center; }
+.intro > div { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.intro p { font-size: 1.15rem; }
+.shot { background: var(--paper); border-radius: 18px; overflow: hidden; margin: 0; }
+.shot img { display: block; width: 100%; height: auto; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--muted); font-size: .95rem; }
+.facts b { color: var(--fg); font-weight: 600; }
+
+/* generic two-column rows */
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.box li { padding-inline-start: 18px; position: relative; }
+.box li::before { content: ""; position: absolute; inset-inline-start: 0; top: .85em; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+
+/* colours */
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.sw { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sw i { display: block; height: 84px; border-radius: 12px; border: 1px solid var(--line); }
+.sw span { font-size: .9rem; color: var(--muted); line-height: 1.5; }
+.sw code { font-family: ui-monospace, Menlo, Consolas, monospace; direction: ltr; unicode-bidi: isolate; font-size: .85rem; color: var(--fg); }
+
+/* faces */
+.faces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.face { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.face img { display: block; width: 100%; height: auto; background: var(--paper); border-radius: 14px; }
+.face figcaption { font-size: .92rem; line-height: 1.6; color: var(--muted); }
+.face figcaption b { display: block; color: var(--fg); font-family: var(--display); font-weight: 700; }
+
+/* serious vs fun */
+.mode { border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mode.s { background: var(--serious); color: var(--serious-fg); }
+.mode.f { background: var(--fun); color: var(--fun-fg); }
+.mode dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: .97rem; }
+.mode dt { font-weight: 600; opacity: .75; white-space: nowrap; }
+.mode dd { margin: 0; }
+
+/* reel template */
+.beats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; counter-reset: b; }
+.beat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: .93rem; line-height: 1.6; }
+.beat time { font-family: var(--display); font-weight: 700; color: var(--amber-ink); direction: rtl; font-variant-numeric: tabular-nums; }
+.beat b { font-family: var(--display); }
+
+/* topics */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .97rem; min-width: 520px; }
+th, td { text-align: start; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--display); font-weight: 700; font-size: .88rem; color: var(--muted); }
+.tag { display: inline-block; border-radius: 999px; padding: 0 10px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.tag.s { background: var(--serious); color: var(--serious-fg); }
+.tag.f { background: var(--fun); color: var(--fun-fg); }
+.note { font-size: .92rem; color: var(--muted); }
+
+@media (max-width: 720px) {
+  .intro, .cols { grid-template-columns: 1fr; }
+  .intro .shot { max-width: 260px; }
+  .swatches, .faces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .beats { grid-template-columns: 1fr; }
+}
+img { max-width: 100% }
+</style>
+
+</head>
+<body>
+<div class="page" lang="ar">
+
+  <section class="intro">
+    <div>
+      <span class="kicker">دليل هوية الشخصية</span>
+      <h1>أمين</h1>
+      <p>شاب كرتوني ثلاثي الأبعاد، خفيف الدم وسريع البديهة، يعلّم الناس كيف يحمون أنفسهم على الإنترنت. يظهر في ريلز قصيرة عن الأمن السيبراني، مرة بجدية ومرة بمرح.</p>
+      <div class="facts">
+        <span><b>العرض:</b> الموقع وشاشات العرض</span>
+        <span><b>المقاس:</b> طولي 9:16</span>
+        <span><b>الصوت:</b> راوٍ، وأمين لا يتكلم</span>
+      </div>
+    </div>
+    <figure class="shot"><img src="ameen-front.jpg" alt="أمين واقفًا: شاب قصير بوجه دائري وابتسامة عريضة، يرتدي جاكيت كحليًا وتيشيرت أبيض"></figure>
+  </section>
+
+  <section>
+    <h2>الاسم</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>لماذا «أمين»</h3>
+        <p>الاسم من الأمانة والأمن معًا: شخص تأتمنه على معلوماتك، ويذكّرك بأمنها. اسم عربي قصير، سهل النطق والتذكر.</p>
+      </div>
+      <div class="box">
+        <h3>طريقة الكتابة</h3>
+        <ul>
+          <li>بالعربية: <b>أمين</b>، بالهمزة دائمًا.</li>
+          <li>باللاتينية: <b>Ameen</b>.</li>
+          <li>لا ألقاب ولا إضافات على الاسم داخل الريلز.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>الشكل</h2>
+    <p class="lede">هذه الصفات ثابتة في كل ظهور. تغييرها يجعله شخصية أخرى.</p>
+    <div class="cols">
+      <div class="box">
+        <h3>الملامح والبنية</h3>
+        <ul>
+          <li>شاب في منتصف العشرينات، قصير القامة، ببنية متوسطة خفيفة.</li>
+          <li>وجه دائري بخدود ناعمة، حليق بلا شنب ولا لحية.</li>
+          <li>شعر داكن قصير مرتب.</li>
+          <li>عيون بنية واسعة مستديرة وحواجب سميكة كثيرة الحركة.</li>
+          <li>ابتسامة عريضة تُظهر الأسنان، وأذنان بارزتان قليلًا.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>اللبس</h3>
+        <ul>
+          <li>جاكيت كحلي خفيف، على صدره شعار درع بثقب مفتاح.</li>
+          <li>تيشيرت أبيض برقبة دائرية.</li>
+          <li>بنطلون أخضر مزرق داكن مثني عند الكاحل.</li>
+          <li>حذاء رياضي أبيض.</li>
+          <li>ساعة ذكية سوداء في اليد اليسرى، وجوال في يده غالبًا.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>الألوان</h2>
+    <p class="lede">ألوان البراند مأخوذة من ملابس أمين نفسها، فيُعرف من ألوانه قبل وجهه.</p>
+    <div class="swatches">
+      <div class="sw"><i style="background:#1e2a4a"></i><b>كحلي</b><span>الجاكيت. اللون الأساسي والخلفيات الجادة. <code>#1E2A4A</code></span></div>
+      <div class="sw"><i style="background:#e8a13a"></i><b>كهرماني</b><span>شعار الدرع. للتنبيه وإبراز النصيحة. <code>#E8A13A</code></span></div>
+      <div class="sw"><i style="background:#24545c"></i><b>أخضر مزرق</b><span>البنطلون. لون مساند هادئ. <code>#24545C</code></span></div>
+      <div class="sw"><i style="background:#fcf6e8"></i><b>أبيض دافئ</b><span>التيشيرت والخلفيات المرحة. <code>#FCF6E8</code></span></div>
+    </div>
+    <p class="note">الأحمر يُستخدم فقط لعلامة الخطر داخل المشهد (رابط مشبوه، رسالة احتيال)، ولا يدخل في ملابس أمين.</p>
+  </section>
+
+  <section>
+    <h2>الطباع</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>أمين هو</h3>
+        <ul>
+          <li>فضولي وذكي، تلمع له الفكرة فيرفع إصبعه.</li>
+          <li>وجهه مطاطي: يبالغ في الدهشة والضحك والشك.</li>
+          <li>يتعثر أحيانًا ويقع في الخطأ، ثم يتعلم أمام المشاهد.</li>
+          <li>واثق وودود، يطمئن المشاهد بدل أن يخيفه.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>أمين لا</h3>
+        <ul>
+          <li>لا يتكلم أمام الكاميرا. الراوي يتكلم عنه.</li>
+          <li>لا يسخر من ضحايا الاحتيال.</li>
+          <li>لا يخوّف ولا يهوّل.</li>
+          <li>لا يشرح خطوات تنفيذ هجوم، بل طريقة الحماية منه.</li>
+          <li>لا يظهر بجانبه شعار شركة أو تطبيق حقيقي.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="faces">
+      <figure class="face"><img src="face1.jpg" alt="أمين يرفع إصبعه بنظرة جادة وحاجب مرفوع"><figcaption><b>تنبيه</b>عند ذكر القاعدة أو التحذير.</figcaption></figure>
+      <figure class="face"><img src="face2.jpg" alt="أمين يضحك ضحكة واسعة"><figcaption><b>فرح</b>عند النجاة من الفخ أو في الختام.</figcaption></figure>
+      <figure class="face"><img src="face3.jpg" alt="أمين ينظر جانبًا بعين نصف مغمضة"><figcaption><b>شك</b>عند وصول رسالة أو رابط غريب.</figcaption></figure>
+      <figure class="face"><img src="face4.jpg" alt="أمين بعينين واسعتين وفم مفتوح"><figcaption><b>صدمة</b>عند اكتشاف الخطأ أو الاحتيال.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>الجاد والمرح</h2>
+    <p class="lede">أمين واحد بوجهين. الموضوع هو الذي يحدد أي وجه يظهر.</p>
+    <div class="cols">
+      <div class="mode s">
+        <h3>ريل جاد</h3>
+        <dl>
+          <dt>متى</dt><dd>خطر مالي أو خسارة حساب أو بيانات عمل.</dd>
+          <dt>الأداء</dt><dd>حركة هادئة، نظرة مباشرة، تعبير التنبيه والشك.</dd>
+          <dt>الراوي</dt><dd>نبرة واثقة هادئة وجمل قصيرة.</dd>
+          <dt>الخلفية</dt><dd>كحلي داكن مع إبراز كهرماني للنصيحة.</dd>
+          <dt>الموسيقى</dt><dd>إيقاع خفيف متوتر ينفرج عند الحل.</dd>
+        </dl>
+      </div>
+      <div class="mode f">
+        <h3>ريل مرح</h3>
+        <dl>
+          <dt>متى</dt><dd>عادات يومية: كلمة مرور ضعيفة، تحديث مؤجل، واي فاي مفتوح.</dd>
+          <dt>الأداء</dt><dd>مبالغة كوميدية، تعثر ومواقف محرجة، ضحك وصدمة.</dd>
+          <dt>الراوي</dt><dd>نبرة خفيفة ساخرة بلطف من الموقف لا من الشخص.</dd>
+          <dt>الخلفية</dt><dd>أبيض دافئ وألوان مشرقة.</dd>
+          <dt>الموسيقى</dt><dd>لحن مرح سريع مع مؤثرات صوتية كرتونية.</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="note">في الحالتين ينتهي الريل بنصيحة واحدة واضحة يستطيع المشاهد تطبيقها فورًا.</p>
+  </section>
+
+  <section>
+    <h2>قالب الريل</h2>
+    <p class="lede">ثلاثون ثانية تقريبًا، وموضوع واحد في كل ريل.</p>
+    <div class="beats">
+      <div class="beat"><time>0–3 ث</time><b>الخطّاف</b>موقف يعرفه المشاهد من يومه.</div>
+      <div class="beat"><time>3–10 ث</time><b>الموقف</b>أمين يواجه الرسالة أو الرابط أو الطلب.</div>
+      <div class="beat"><time>10–18 ث</time><b>الخطأ أو الشك</b>يقع في الفخ، أو يتوقف ويشك.</div>
+      <div class="beat"><time>18–26 ث</time><b>النصيحة</b>قاعدة واحدة مكتوبة على الشاشة.</div>
+      <div class="beat"><time>26–30 ث</time><b>الختام</b>أمين مع شعار الدرع واسمه.</div>
+    </div>
+    <div class="cols">
+      <div class="box">
+        <h3>ثوابت كل ريل</h3>
+        <ul>
+          <li>نص مكتوب على الشاشة لكل جملة مهمة، لأن شاشات العرض تعمل غالبًا بلا صوت.</li>
+          <li>النصيحة تُكتب بخط كبير وتبقى ثانيتين على الأقل.</li>
+          <li>لقطة الختام واحدة في كل الريلز.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>اللغة</h3>
+        <ul>
+          <li>عربية بسيطة قريبة من الناس، بلا مصطلحات تقنية غير مشروحة.</li>
+          <li>المصطلح الإنجليزي يُذكر مرة واحدة بجانب معناه إن لزم.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>مواضيع الريلز</h2>
+    <p class="lede">قائمة أولى من ستة عشر موضوعًا، مع الأسلوب المقترح لكل واحد.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>الموضوع</th><th>النصيحة</th><th>الأسلوب</th></tr></thead>
+        <tbody>
+          <tr><td>رسائل التصيّد</td><td>لا تضغط رابطًا يطلب بياناتك، وادخل الموقع بنفسك.</td><td><span class="tag s">جاد</span></td></tr>
+          <tr><td>المتصل المنتحل صفة البنك</td><td>البنك لا يطلب رمز التحقق عبر الهاتف.</td><td><span class="tag s">جاد</span></td></tr>
+          <tr><td>رمز التحقق في واتساب</td><td>الرمز لك وحدك، لا ترسله لأحد.</td><td><span class="tag s">جاد</span></td></tr>
+          <tr><td>كلمة المرور الضعيفة</td><td>جملة طويلة أفضل من كلمة قصيرة معقدة.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>كلمة مرور واحدة لكل الحسابات</td><td>لكل حساب كلمة، ومدير كلمات المرور يحفظها.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>التحقق بخطوتين</td><td>فعّله على البريد والحسابات المهمة.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>الواي فاي العام</td><td>لا عمليات بنكية على شبكة مفتوحة.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>تأجيل التحديثات</td><td>التحديث يسد ثغرات، فلا تؤجله.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>الفلاشة المجهولة</td><td>لا توصل بجهازك ذاكرة لا تعرف مصدرها.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>رموز QR المشبوهة</td><td>تحقق من الرابط قبل فتحه بعد المسح.</td><td><span class="tag s">جاد</span></td></tr>
+          <tr><td>عروض وجوائز وهمية</td><td>ما يبدو أفضل من أن يُصدَّق فهو احتيال.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>المتاجر الإلكترونية المزيفة</td><td>تحقق من المتجر وادفع بوسيلة آمنة.</td><td><span class="tag s">جاد</span></td></tr>
+          <tr><td>المشاركة الزائدة في التواصل</td><td>ما تنشره عن نفسك يُستخدم لخداعك.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>الصوت والفيديو المزيفان</td><td>تأكد من الطلب المالي باتصال من عندك.</td><td><span class="tag s">جاد</span></td></tr>
+          <tr><td>قفل الشاشة في العمل</td><td>اقفل جهازك كلما تركت مكتبك.</td><td><span class="tag f">مرح</span></td></tr>
+          <tr><td>النسخ الاحتياطي</td><td>نسخة ثانية لملفاتك تنقذك عند الفدية أو العطل.</td><td><span class="tag s">جاد</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure class="shot" style="max-width:300px"><img src="ameen-idea.jpg" alt="أمين يرفع إصبعه كمن خطرت له فكرة ويمسك جواله"></figure>
+  </section>
+
+</div>
+</body>
+</html>
