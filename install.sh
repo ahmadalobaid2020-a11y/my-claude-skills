@@ -23,6 +23,8 @@ if git clone -q --depth 1 https://github.com/SallyRS/video-director.git "$tmp/sa
 else
   echo "could not clone SallyRS/video-director: skipping"
 fi
+# uv (astral-sh/uv): the Python package manager most installs below use. Installed from PyPI when missing.
+command -v uv >/dev/null || pip install -q --break-system-packages uv || echo "uv install failed: the uv steps below are skipped"
 # earshot (Leonxlnx/earshot): lets the agent listen to audio. CPU-only PyTorch, ~1.1 GB of models.
 if command -v uv >/dev/null; then
   uv tool install -q "earshot[mcp,llm] @ git+https://github.com/Leonxlnx/earshot" \
@@ -108,6 +110,30 @@ if git clone -q --depth 1 https://github.com/alchaincyf/huashu-art-motion.git "$
 else
   echo "could not clone alchaincyf/huashu-art-motion: skipping"
 fi
+# claude-drawing (cloveric/claude-drawing-skill): Claude paints pictures in code, no image model and no API key
+# (83 styles, numpy + Pillow, optional step-by-step GIF). Skill text is in Chinese. Installed without the example
+# images and GIFs (~150 MB); the example scripts stay. Upstream names the skill "claude绘图" and gives it a 66 KB
+# description, which would be loaded into every session, so both are replaced here.
+if git clone -q --depth 1 https://github.com/cloveric/claude-drawing-skill.git "$tmp/claude-drawing"; then
+  rm -rf "$tmp/claude-drawing/.git" ~/.claude/skills/claude-drawing
+  find "$tmp/claude-drawing/examples" -type f ! -name '*.py' -delete
+  cp -r "$tmp/claude-drawing" ~/.claude/skills/claude-drawing
+  sed -i -e '0,/^name: .*/s//name: claude-drawing/' \
+    -e '0,/^description: .*/s//description: Claude Drawing (Claude 绘图). Paint an image in Python code, stroke by stroke, with no image-generation model and no API key (numpy + Pillow only). 83 styles in lib\/ (ink wash, watercolor, oil impasto, ukiyo-e, pixel art, clay, papercut, cyberpunk, blueprint, stained glass, comic, and more), each with an example script, plus stage snapshots for a "being painted" GIF. Use when the user asks to draw, paint or illustrate a picture in code or without an image model. Skill text is in Chinese./' \
+    ~/.claude/skills/claude-drawing/SKILL.md
+  pip install -q --break-system-packages -r ~/.claude/skills/claude-drawing/requirements.txt || echo "claude-drawing: numpy/Pillow install failed"
+else
+  echo "could not clone cloveric/claude-drawing-skill: skipping"
+fi
+# vox-explainer (CK42BB/vox-explainer-skill): a Vox-style explainer film from one topic (script, voiceover, keyframes,
+# animation, music, subtitles, assembled with ffmpeg). Instructions only, no code. Every generation step is a paid
+# Atlas Cloud API call (about $3-8 per 60 s film): needs ATLASCLOUD_API_KEY and api.atlascloud.ai reachable.
+if git clone -q --depth 1 https://github.com/CK42BB/vox-explainer-skill.git "$tmp/vox-explainer"; then
+  rm -rf ~/.claude/skills/vox-explainer && mkdir -p ~/.claude/skills/vox-explainer
+  (cd "$tmp/vox-explainer" && cp -r SKILL.md LICENSE references ~/.claude/skills/vox-explainer/)
+else
+  echo "could not clone CK42BB/vox-explainer-skill: skipping"
+fi
 # solidworks-mcp skill (soheil-mp/solidworks-mcp): how to drive SOLIDWORKS through that MCP server.
 # The servers themselves are Windows-only: install them there with scripts/install-solidworks-mcp.ps1.
 if git clone -q --depth 1 https://github.com/soheil-mp/solidworks-mcp.git "$tmp/solidworks-mcp"; then
@@ -162,7 +188,50 @@ if [ -d ~/noor-tv/skills/noor-tv ]; then
   rm -rf ~/.claude/skills/noor-tv
   cp -r ~/noor-tv/skills/noor-tv ~/.claude/skills/noor-tv
 fi
+# Clipwing skills (Clipwing/skills): its real-sfx (sound design from your own sound library, frame-exact) and
+# hyperframes-to-after-effects. This repo already has its own skill named real-sfx, so Clipwing's is installed
+# as real-sfx-clipwing. Cloned at install time, not stored here: the upstream repo states no licence.
+if git clone -q --depth 1 https://github.com/Clipwing/skills.git "$tmp/clipwing"; then
+  rm -rf ~/.claude/skills/real-sfx-clipwing ~/.claude/skills/hyperframes-to-after-effects
+  cp -r "$tmp/clipwing/skills/real-sfx" ~/.claude/skills/real-sfx-clipwing
+  sed -i '0,/^name: real-sfx$/s//name: real-sfx-clipwing/' ~/.claude/skills/real-sfx-clipwing/SKILL.md
+  cp -r "$tmp/clipwing/skills/hyperframes-to-after-effects" ~/.claude/skills/hyperframes-to-after-effects
+else
+  echo "could not clone Clipwing/skills: skipping"
+fi
+# Lenis (darkroomengineering/lenis, MIT): smooth scroll for websites; the skill is its authors' setup and debugging guide
+# (CSS, the frame loop, GSAP ScrollTrigger sync, React / Next.js / Vue). The skills CLI rejects its header (an unquoted
+# ": " in the description), so the skill is copied here and the description quoted.
+if git clone -q --depth 1 https://github.com/darkroomengineering/lenis.git "$tmp/lenis"; then
+  rm -rf ~/.claude/skills/lenis
+  cp -r "$tmp/lenis/skills/lenis" ~/.claude/skills/lenis
+  grep -q '^description: [^"].*: ' ~/.claude/skills/lenis/SKILL.md && ! grep -q '^description: .*"' ~/.claude/skills/lenis/SKILL.md \
+    && sed -i '0,/^description: \(.*\)$/s//description: "\1"/' ~/.claude/skills/lenis/SKILL.md
+else
+  echo "could not clone darkroomengineering/lenis: skipping"
+fi
+# React Bits (DavidHDev/react-bits, MIT + Commons Clause): 215+ animated React components, copied into a project one
+# at a time. This repo's react-bits skill says how; only the list of free components is downloaded here.
+curl -fsSL https://raw.githubusercontent.com/DavidHDev/react-bits/main/public/llms.txt 2>/dev/null \
+  | sed '/^## React Bits Pro/,$d' > "$tmp/react-bits-catalog.md" || true
+if [ -s "$tmp/react-bits-catalog.md" ]; then
+  cp "$tmp/react-bits-catalog.md" ~/.claude/skills/react-bits/catalog.md
+else
+  echo "could not download the React Bits component list: skipping"
+fi
 rm -rf "$tmp"
+# MarkItDown (microsoft/markitdown): PDF, Word, PowerPoint, Excel, images and more to Markdown (`markitdown file.pdf -o file.md`).
+# The Windows right-click menu entry is separate: scripts/install-markitdown-context-menu.ps1.
+pip install -q --break-system-packages 'markitdown[all]' || echo "markitdown install failed: skipping"
+# HandBrakeCLI (HandBrake/HandBrake): shrink or convert a video from the terminal,
+# e.g. `HandBrakeCLI -i in.mp4 -o out.mp4 --preset "Fast 1080p30"`. Debian/Ubuntu package; needs root.
+if ! command -v HandBrakeCLI >/dev/null && command -v apt-get >/dev/null && [ "$(id -u)" = 0 ]; then
+  (apt-get update -qq && apt-get install -y -qq handbrake-cli) >/dev/null 2>&1 || echo "HandBrakeCLI install failed: skipping"
+fi
+# Cicada (wquguru/cicada): live bilingual subtitles, meeting notes and interpreting for whatever the computer plays.
+# A desktop app (Ubuntu 22.04 / 24.04 with GTK 3 and sound), so it is skipped on a server or in a cloud session.
+# Windows: scripts/install-cicada.ps1.
+scripts/install-cicada.sh || true
 if command -v npx >/dev/null; then
   npm install -g --silent skills           # skills CLI (vercel-labs/skills)
   skills add vercel-labs/skills -g -y      # find-skills skill
@@ -172,7 +241,257 @@ if command -v npx >/dev/null; then
   # video-director only, from imMamdouhaboammar/designly (AI video directing and multi-model prompting)
   skills add imMamdouhaboammar/designly --skill video-director -g -y || echo "video-director install failed: skipping"
   npm install -g --silent @hypit/hypit     # Hypit CLI
+  # Design, coding, marketing, video and notes skills. Installed as skills only: the plugin forms of
+  # impeccable and ponytail also add hooks that run on every session, and those are left out here.
+  for r in pbakaus/impeccable DietrichGebert/ponytail coreyhaines31/marketingskills heygen-com/hyperframes \
+           remotion-dev/skills kepano/obsidian-skills; do
+    skills add "$r" -g -y || echo "$r install failed: skipping"
+  done
+  # marketingskills and claude-ads both ship a skill named "ads"; the marketing one becomes marketing-ads.
+  if [ -d ~/.agents/skills/ads ] && grep -q '^name: ads$' ~/.agents/skills/ads/SKILL.md; then
+    rm -rf ~/.agents/skills/marketing-ads ~/.claude/skills/marketing-ads ~/.claude/skills/ads
+    mv ~/.agents/skills/ads ~/.agents/skills/marketing-ads
+    sed -i '0,/^name: ads$/s//name: marketing-ads/' ~/.agents/skills/marketing-ads/SKILL.md
+    ln -s ../../.agents/skills/marketing-ads ~/.claude/skills/marketing-ads
+  fi
+  # claude-ads (AgriciDaniel/claude-ads): paid-ads audits and plans for 12 platforms, via its own installer
+  # (34 skills in ~/.claude/skills, 25 agents in ~/.claude/agents). --no-deps: its hash-locked Python
+  # dependencies (PDF reports, screenshots) have no lock for every Python version; install them by hand if needed.
+  ads_tmp=$(mktemp -d)
+  if git clone -q --depth 1 https://github.com/AgriciDaniel/claude-ads.git "$ads_tmp/claude-ads"; then
+    (cd "$ads_tmp/claude-ads" && bash install.sh --source=local --no-deps >/dev/null) || echo "claude-ads install failed: skipping"
+  else
+    echo "could not clone AgriciDaniel/claude-ads: skipping"
+  fi
+  rm -rf "$ads_tmp"
+  # ruflo (ruvnet/ruflo): multi-agent orchestration. Only its core skill, which runs `npx ruflo` when asked.
+  # Not installed: its plugins, MCP server and the hooks that run around every command and file edit.
+  skills add ruvnet/ruflo --skill ruflo -g -y || echo "ruflo skill install failed: skipping"
+  # OmniRoute (cheaper-inference/OmniRoute): local AI gateway, one endpoint for many model providers (~580 MB).
+  # Not a skill: start it with `omniroute`, then set providers up in its dashboard at http://localhost:20128.
+  npm install -g --silent omniroute || echo "omniroute install failed: skipping"
+  # playwright-cli (microsoft/playwright-cli): browser automation from the terminal, plus its skill.
+  npm install -g --silent @playwright/cli || echo "playwright-cli install failed: skipping"
+  skills add microsoft/playwright-cli --skill playwright-cli -g -y || echo "playwright-cli skill install failed: skipping"
+  # Web design and frontend skills.
+  # hallmark (Nutlope/hallmark): new pages that look designed, not generated.
+  # transitions.dev (Jakubantalik/transitions.dev): ready CSS transitions; transitions-dev and transitions-polish.
+  # stitch-skills (google-labs-code/stitch-skills): 16 skills for Google Stitch, design to code and back.
+  #   They need the Stitch MCP server and a Stitch API key at use time; neither is set up here.
+  # gsap-skills (greensock/gsap-skills, MIT): GSAP's official 8 skills (core, timeline, ScrollTrigger, plugins,
+  #   utils, React, other frameworks, performance). GSAP itself is added per project with `npm install gsap`.
+  for r in Nutlope/hallmark Jakubantalik/transitions.dev google-labs-code/stitch-skills greensock/gsap-skills; do
+    skills add "$r" -g -y || echo "$r install failed: skipping"
+  done
+  # ui-ux-pro-max only: the repo's other skills have plain names (design, brand, slides) and are left out.
+  skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max -g -y || echo "ui-ux-pro-max install failed: skipping"
+  # agent-browser (vercel-labs/agent-browser): browser automation CLI for agents, plus its skill.
+  # Run `agent-browser install` once to download its Chrome.
+  npm install -g --silent agent-browser || echo "agent-browser install failed: skipping"
+  skills add vercel-labs/agent-browser -g -y || echo "agent-browser skill install failed: skipping"
+  # Command-line forms of two open-source desktop apps (the apps themselves: scripts/install-desktop-apps.ps1).
+  # Bitwarden CLI (bitwarden/clients): `bw` reads and fills a password vault from the terminal (~100 MB).
+  #   Needs your own sign-in (`bw login`) and, in a cloud session, the Bitwarden hosts allowed in the network settings.
+  # Joplin terminal app (laurent22/joplin): `joplin` keeps Markdown notes and syncs them (~310 MB).
+  npm install -g --silent @bitwarden/cli || echo "Bitwarden CLI install failed: skipping"
+  npm install -g --silent joplin || echo "Joplin terminal app install failed: skipping"
 else
   echo "npx not found: skipping skills CLI and hypit"
+fi
+# graphify (safishamsi/graphify): maps a codebase into a knowledge graph you can query (/graphify .).
+# `graphify install` writes the skill and adds a short graphify section to ~/.claude/CLAUDE.md.
+if command -v uv >/dev/null; then
+  # MoneyPrinterTurbo (harry0703/MoneyPrinterTurbo): a finished short video from a topic (script, stock footage,
+  # voice, subtitles, music). `mpt` is the official PyPI package; the one named MoneyPrinterTurbo is a third party's.
+  # ~1.3 GB in its own environment. Run `mpt webui` or `mpt cli --help`; keys go in the config.toml it creates.
+  uv tool install -q mpt --python 3.11 || echo "mpt (MoneyPrinterTurbo) install failed: skipping"
+  { uv tool install -q graphifyy && PATH="$HOME/.local/bin:$PATH" graphify install >/dev/null; } || echo "graphify install failed: skipping"
+else
+  echo "uv not found: skipping graphify"
+fi
+# frontend-slides (zarazhangrui/frontend-slides, MIT): animation-rich HTML presentations from scratch or from a PPTX,
+# with style presets to choose from. General decks; this repo's own interactive-report covers map-based reports.
+if git clone -q --depth 1 https://github.com/zarazhangrui/frontend-slides.git "$tmp/frontend-slides"; then
+  rm -rf ~/.claude/skills/frontend-slides && mkdir -p ~/.claude/skills/frontend-slides
+  (cd "$tmp/frontend-slides" && cp -r SKILL.md LICENSE STYLE_PRESETS.md animation-patterns.md html-template.md \
+    viewport-base.css bold-template-pack scripts ~/.claude/skills/frontend-slides/)
+else
+  echo "could not clone zarazhangrui/frontend-slides: skipping"
+fi
+# Stageshow (benjitaylor/skills, MIT): faux product UI that looks like the real product, as a still or an animated
+# cursor demo, in React + CSS, with a kit, gold examples and scripts that film the result. `npm install` (~115 MB)
+# is what the example preview (`npm run dev`) and the filming scripts need. Filming uses an installed Chrome;
+# in a cloud session set CHROME_PATH=<repo>/scripts/chrome-nosandbox.sh.
+if git clone -q --depth 1 https://github.com/benjitaylor/skills.git "$tmp/benjitaylor-skills"; then
+  rm -rf ~/.claude/skills/stageshow
+  cp -r "$tmp/benjitaylor-skills/stageshow" ~/.claude/skills/stageshow
+  if command -v npm >/dev/null; then
+    (cd ~/.claude/skills/stageshow && npm install --silent --no-audit --no-fund) || echo "stageshow: npm install failed"
+  fi
+else
+  echo "could not clone benjitaylor/skills: skipping stageshow"
+fi
+# Spec Kit (github/spec-kit, MIT): the `specify` CLI for spec-driven development, where the AI writes the spec and
+# the plan before any code. Its /speckit-* skills are per project: run `specify init . --integration claude` in one.
+if command -v uv >/dev/null; then
+  uv tool install -q specify-cli || echo "spec-kit (specify-cli) install failed: skipping"
+else
+  echo "uv not found: skipping spec-kit"
+fi
+# Blueprint (Nyxera0x/blueprint, MIT): a floor plan, a pen sketch or reference images turned into a 3D house in Blender,
+# as code, then a film of it building itself. The repo's docs/ (20 MB of README GIFs) is left out. Rendering needs
+# Blender 4.2+ on PATH and in practice an NVIDIA GPU, so it is for your own computer: this script does not install Blender.
+if git clone -q --depth 1 https://github.com/Nyxera0x/blueprint.git "$tmp/blueprint"; then
+  rm -rf ~/.claude/skills/blueprint && mkdir -p ~/.claude/skills/blueprint
+  (cd "$tmp/blueprint" && cp -r SKILL.md LICENSE run_sfx.py houses kit sfx tools ~/.claude/skills/blueprint/)
+  pip install -q --break-system-packages pillow numpy opencv-python-headless || echo "blueprint: pip install failed"
+else
+  echo "could not clone Nyxera0x/blueprint: skipping"
+fi
+# EffectCraft (storytold/effectcraft): open-source motion graphics app with its own MCP server, plus two skills.
+# Linux x86_64 / arm64 into ~/.local, checksum checked. Windows: scripts/install-effectcraft.ps1.
+scripts/install-effectcraft.sh || true
+# Website Rebuilder (pantheonmarketing/claude-website-rebuilder, MIT): finds local businesses with outdated websites,
+# rebuilds them as a 4-page site and makes a BEFORE/AFTER pitch image. The repo is kept in ~/claude-website-rebuilder
+# because the skill runs its scripts/ from there. The Python playwright version is pinned to the pre-installed
+# browser when there is one (cloud sessions); otherwise `playwright install chromium` downloads its own.
+if [ -d ~/claude-website-rebuilder/.git ]; then git -C ~/claude-website-rebuilder pull -q --ff-only || true
+else git clone -q --depth 1 https://github.com/pantheonmarketing/claude-website-rebuilder.git ~/claude-website-rebuilder \
+  || echo "could not clone pantheonmarketing/claude-website-rebuilder: skipping"; fi
+if [ -d ~/claude-website-rebuilder/skills/website-rebuilder ]; then
+  rm -rf ~/.claude/skills/website-rebuilder
+  cp -r ~/claude-website-rebuilder/skills/website-rebuilder ~/.claude/skills/website-rebuilder
+  sed -i 's|^Run Claude Code from the repo folder so it can use `scripts/`\.|The scripts are in `~/claude-website-rebuilder/scripts/`: run them from that folder, or by full path.|' \
+    ~/.claude/skills/website-rebuilder/SKILL.md
+  pwv=$(node -e "console.log(require('playwright/package.json').version)" 2>/dev/null || true)
+  if [ -n "$pwv" ] && [ -d "${PLAYWRIGHT_BROWSERS_PATH:-/nonexistent}" ]; then
+    pip install -q --break-system-packages "playwright==$pwv" pillow || echo "website-rebuilder: pip install failed"
+  else
+    { pip install -q --break-system-packages playwright pillow && python3 -m playwright install chromium; } \
+      || echo "website-rebuilder: playwright/pillow install failed"
+  fi
+fi
+# SkillSpector (NVIDIA/SkillSpector): security scanner for agent skills. `skillspector scan <dir|repo-url|zip> --no-llm`
+# gives a 0-100 risk score before a skill is installed; it reads the skill, never runs it. Python 3.13 is pinned
+# because yara-python has no wheels for newer interpreters. The MCP server lets Claude call the scan as a tool.
+if command -v uv >/dev/null; then
+  if uv tool install -q --python 3.13 'skillspector[mcp] @ git+https://github.com/NVIDIA/skillspector.git'; then
+    if command -v claude >/dev/null && ! claude mcp get skillspector >/dev/null 2>&1; then
+      claude mcp add skillspector --scope user -- "$HOME/.local/bin/skillspector" mcp \
+        || echo "skillspector MCP registration failed: skipping"
+    fi
+  else
+    echo "skillspector install failed: skipping"
+  fi
+else
+  echo "uv not found: skipping skillspector"
+fi
+# Developer tools from the reel "five projects every AI engineer should know" (uv is installed at the top).
+if command -v npm >/dev/null; then
+  # Supabase CLI (supabase/cli): `supabase init`, `supabase start` (local Postgres, auth, storage: needs Docker running),
+  # `supabase login` + `supabase link` for a hosted project.
+  npm install -g --silent supabase || echo "Supabase CLI install failed: skipping"
+  # Reference MCP servers, Node half (modelcontextprotocol/servers): mcp-server-filesystem <dir>..., mcp-server-memory,
+  # mcp-server-sequential-thinking. Teaching examples, not production code; registered with Claude Code further down.
+  npm install -g --silent @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-memory \
+    @modelcontextprotocol/server-sequential-thinking || echo "reference MCP servers (npm) install failed: skipping"
+else
+  echo "npm not found: skipping Supabase CLI and the Node reference MCP servers"
+fi
+if command -v uv >/dev/null; then
+  # LiteLLM proxy (BerriAI/litellm, ~800 MB): one OpenAI-format endpoint for 100+ model providers, with cost tracking.
+  # It refuses to start without a master key: LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)" litellm --config config.yaml
+  uv tool install -q 'litellm[proxy]' || echo "LiteLLM install failed: skipping"
+  # Open WebUI (open-webui/open-webui): a self-hosted ChatGPT-like page for Ollama or any OpenAI-format API
+  # (`open-webui serve`, then http://localhost:8080). CPU-only PyTorch when download.pytorch.org is reachable,
+  # otherwise the PyPI default with the CUDA libraries (~6.8 GB).
+  uv tool install -q --python 3.11 open-webui --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
+    || uv tool install -q --python 3.11 open-webui || echo "Open WebUI install failed: skipping"
+  # Reference MCP servers, Python half: mcp-server-git, mcp-server-fetch, mcp-server-time.
+  for s in mcp-server-git mcp-server-fetch mcp-server-time; do
+    uv tool install -q "$s" || echo "$s install failed: skipping"
+  done
+else
+  echo "uv not found: skipping LiteLLM, Open WebUI and the Python reference MCP servers"
+fi
+# Register five of the reference MCP servers with Claude Code at user scope (asked for on 2026-12-04). mcp-server-memory
+# stays unregistered: Claude Code's own memory uses the name "memory". The filesystem server may read and write only
+# under MCP_FILESYSTEM_DIR (default: your home folder).
+if command -v claude >/dev/null; then
+  mcp_reg() { # name, command, args...
+    local name=$1 bin; shift
+    bin=$(PATH="$HOME/.local/bin:$PATH" command -v "$1") || { echo "$1 not installed: $name MCP not registered"; return 0; }
+    shift
+    claude mcp get "$name" >/dev/null 2>&1 || claude mcp add "$name" --scope user -- "$bin" "$@" \
+      || echo "$name MCP registration failed: skipping"
+  }
+  mcp_reg fetch mcp-server-fetch
+  mcp_reg git mcp-server-git
+  mcp_reg time mcp-server-time
+  mcp_reg filesystem mcp-server-filesystem "${MCP_FILESYSTEM_DIR:-$HOME}"
+  mcp_reg sequential-thinking mcp-server-sequential-thinking
+fi
+# Perplexity MCP server (perplexityai/modelcontextprotocol): web search inside Claude. Needs a paid API key,
+# so it is registered only when PERPLEXITY_API_KEY is set in the environment.
+if [ -n "${PERPLEXITY_API_KEY:-}" ] && command -v claude >/dev/null && ! claude mcp get perplexity >/dev/null 2>&1; then
+  claude mcp add perplexity --scope user -e PERPLEXITY_API_KEY="$PERPLEXITY_API_KEY" \
+    -- npx -y @perplexity-ai/mcp-server || echo "perplexity MCP registration failed: skipping"
+fi
+# Phone Harness MCP (phone-harness/mcp): lets Claude drive a cloud Android emulator or iPhone. Only registered here:
+# nothing works, and nothing is charged, until you sign in with a Phone Harness account (/mcp in Claude Code).
+if command -v claude >/dev/null && ! claude mcp get phone-harness >/dev/null 2>&1; then
+  claude mcp add --transport http phone-harness https://mcp.phone-harness.com/mcp --scope user \
+    || echo "phone-harness MCP registration failed: skipping"
+fi
+# Ootto MCP (ootto.ai): plans and makes social reels from a website, in your voice and brand colours. Only registered here:
+# nothing works until you sign in with an Ootto account (/mcp in Claude Code). Ootto is a paid service.
+if command -v claude >/dev/null && ! claude mcp get ootto >/dev/null 2>&1; then
+  claude mcp add --transport http ootto https://mcp.ootto.ai/mcp --scope user \
+    || echo "ootto MCP registration failed: skipping"
+fi
+# Video ShotCraft (Vincentwei1021/video-shotcraft, Apache-2.0): cinematic product videos from a frontend project or a
+# webpage, with Remotion, real page captures, shot cards, beat sync and sound design. Skill text is in Chinese.
+# The whole repo is the skill (template/, assets/, demos/, references/); `npm install` runs per video project.
+if git clone -q --depth 1 https://github.com/Vincentwei1021/video-shotcraft.git "$tmp/video-shotcraft"; then
+  rm -rf ~/.claude/skills/video-shotcraft "$tmp/video-shotcraft/.git"
+  cp -r "$tmp/video-shotcraft" ~/.claude/skills/video-shotcraft
+else
+  echo "could not clone Vincentwei1021/video-shotcraft: skipping"
+fi
+# pixelfx (patch-gg/pixelfx, MIT): 244 pixel art effects written as code, and a skill that finds, recolors, exports
+# and makes them. The skill works inside a checkout of the library, kept in ~/pixelfx. Node 18+ only, no npm install.
+if [ -d ~/pixelfx/.git ]; then git -C ~/pixelfx pull -q --ff-only || true
+else git clone -q --depth 1 https://github.com/patch-gg/pixelfx.git ~/pixelfx || echo "could not clone patch-gg/pixelfx: skipping"; fi
+if [ -d ~/pixelfx/skills/pixelfx ]; then
+  rm -rf ~/.claude/skills/pixelfx
+  cp -r ~/pixelfx/skills/pixelfx ~/.claude/skills/pixelfx
+  sed -i 's|^1\. Work in a pixelfx checkout\. |1. Work in a pixelfx checkout: `install.sh` keeps one in `~/pixelfx`. |' ~/.claude/skills/pixelfx/SKILL.md
+fi
+# Lemo-Opuscar (lemomo-ai/lemo-opuscar): 99 film styles made entirely in code. The skill's setup.sh keeps the style
+# library in ~/lemo-opuscar (a sparse clone). Its render packages are not installed here: the skill runs
+# `setup.sh deps` (a few minutes) before the first film.
+if git clone -q --depth 1 --filter=blob:none --sparse https://github.com/lemomo-ai/lemo-opuscar.git "$tmp/lemo-opuscar" \
+  && git -C "$tmp/lemo-opuscar" sparse-checkout set plugin/skills/lemo-opuscar 2>/dev/null; then
+  rm -rf ~/.claude/skills/lemo-opuscar
+  cp -r "$tmp/lemo-opuscar/plugin/skills/lemo-opuscar" ~/.claude/skills/lemo-opuscar
+  (cd "$HOME" && sh ~/.claude/skills/lemo-opuscar/scripts/setup.sh >/dev/null) || echo "lemo-opuscar: library download failed"
+else
+  echo "could not clone lemomo-ai/lemo-opuscar: skipping"
+fi
+# librosa (ISC): beat, tempo and onset analysis in Python, for cutting video on the music.
+pip install -q --break-system-packages librosa || echo "librosa install failed: skipping"
+# Manim Community (MIT): math and explainer animation in Python, the `manim` command. Installed as a uv tool, in its
+# own environment. LaTeX formulas (MathTex) need a TeX install, which this script does not add; Text() works without.
+if command -v uv >/dev/null; then
+  uv tool install -q manim || echo "manim install failed: skipping"
+else
+  echo "uv not found: skipping manim"
+fi
+# MCP for Blender (ahujasid/mcp-for-blender, formerly blender-mcp; a community project): Claude drives a running
+# Blender. It needs Blender open on the same machine with the add-on on, so it is registered only where Blender is
+# installed: after this, run `uvx mcp-for-blender install-addon` once and enable the add-on in Blender.
+if command -v blender >/dev/null && command -v uvx >/dev/null && command -v claude >/dev/null \
+  && ! claude mcp get blender >/dev/null 2>&1; then
+  claude mcp add blender --scope user -- uvx mcp-for-blender || echo "blender MCP registration failed: skipping"
 fi
 echo "installed: $(ls skills | tr '\n' ' ')"
