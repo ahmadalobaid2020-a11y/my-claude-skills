@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flick</title>
-<meta name="description" content="فيديوهات قصيرة بعرض كامل الشاشة. بدون تسجيل دخول.">
+<meta name="description" content="Short videos, full screen. No sign-in.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
@@ -265,55 +265,61 @@ body.playing { overflow: hidden; }
 .toast { position: fixed; z-index: 80; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; background: var(--ink); color: #060a1c; font-weight: 700; font-size: .9rem; max-width: calc(100% - 32px); text-align: center; }
 ::view-transition-group(shot) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .9, .2, 1); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* the layout is mirrored (poster on the left, words and rail on the right); the words are English and read left to right */
+.say > *, .shelves, footer, .toast, .fail, .finder, .next, .pbar .pill, .cap { direction: ltr; }
+.say > * { justify-self: stretch; }
+.say > p { justify-self: end; }
+.shelves { padding-left: var(--ge); padding-right: calc(var(--rail) + var(--gs)); }
+.edge.fwd { left: auto; right: -8px; } .edge.bwd { right: auto; left: 12px; }
 </style>
 </head>
 <body>
 
 <div id="home">
-  <nav class="side" aria-label="التنقل">
+  <nav class="side" aria-label="Navigation">
     <span class="me" aria-hidden="true"><i></i></span>
-    <button data-nav="home" aria-label="الرئيسية" title="الرئيسية" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>الرئيسية</span></button>
-    <button data-nav="search" aria-label="بحث" title="بحث"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>بحث</span></button>
-    <button data-nav="reels" aria-label="ريلز" title="ريلز"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg><span>ريلز</span></button>
-    <button data-nav="mine" aria-label="قائمتي" title="قائمتي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>قائمتي</span></button>
-    <button data-nav="lucky" aria-label="فاجئني" title="فاجئني"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5.5 0 5.5 10 11 10H21M3 17h3.5c1.6 0 2.7-.8 3.6-2M21 7h-3.5c-1.6 0-2.7.8-3.6 2M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>فاجئني</span></button>
+    <button data-nav="home" aria-label="Home" title="Home" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button>
+    <button data-nav="search" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+    <button data-nav="reels" aria-label="Reels" title="Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg><span>Reels</span></button>
+    <button data-nav="mine" aria-label="My list" title="My list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>My list</span></button>
+    <button data-nav="lucky" aria-label="Surprise me" title="Surprise me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5.5 0 5.5 10 11 10H21M3 17h3.5c1.6 0 2.7-.8 3.6-2M21 7h-3.5c-1.6 0-2.7.8-3.6 2M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>Surprise me</span></button>
   </nav>
 
   <label class="finder" id="finder" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="ابحث عن فيديو" aria-label="ابحث عن فيديو" autocomplete="off">
-    <button id="q-close" aria-label="إغلاق البحث"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <input id="q" type="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off">
+    <button id="q-close" aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </label>
 
   <main id="top">
-    <section class="hero" id="hero" aria-label="المميز">
+    <section class="hero" id="hero" aria-label="Featured">
       <div class="bk"></div><div class="bk"></div>
       <div id="poster-slot"></div>
       <div class="say rise" id="say"></div>
       <div class="foot">
-        <div class="tabs" id="tabs" role="group" aria-label="الأقسام"></div>
+        <div class="tabs" id="tabs" role="group" aria-label="Categories"></div>
       </div>
       <a class="logo" href="#top" aria-label="Flick"><b></b>flick</a>
     </section>
     <div class="shelves" id="shelves"></div>
   </main>
-  <footer>مشاهدة مجانية. بدون تسجيل دخول.</footer>
+  <footer>Free to watch. No sign-in.</footer>
 </div>
 
 <div class="player" id="player" hidden>
   <div class="amb" id="amb"></div>
-  <div class="feed" id="feed" tabindex="-1" aria-label="ريلز"></div>
+  <div class="feed" id="feed" tabindex="-1" aria-label="Reels"></div>
   <div class="pbar">
-    <button class="round" id="back" aria-label="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="round" id="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="pill" id="sound" aria-pressed="false"></button>
-    <button class="pill" id="auto" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l9-7zM18 5v14"/></svg><span>تشغيل التالي تلقائياً</span></button>
+    <button class="pill" id="auto" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l9-7zM18 5v14"/></svg><span>Autoplay next</span></button>
     <span class="pill count" id="count" aria-live="polite"></span>
   </div>
   <div class="step">
-    <button class="round" id="prev" aria-label="الفيديو السابق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
-    <button class="round" id="nextb" aria-label="الفيديو التالي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button class="round" id="prev" aria-label="Previous video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button class="round" id="nextb" aria-label="Next video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
   </div>
-  <aside class="next" id="next" aria-label="التالي"></aside>
+  <aside class="next" id="next" aria-label="Up next"></aside>
 </div>
 <div id="toast" class="toast" role="status" hidden></div>
 
@@ -354,18 +360,18 @@ body.playing { overflow: hidden; }
       id: kind === 'youtube' ? key : hash(src), kind, key, src: file,
       poster: v.poster || (kind === 'youtube' ? `https://i.ytimg.com/vi/${key}/oar2.jpg` : kind === 'drive' ? `https://drive.google.com/thumbnail?id=${key}&sz=w600` : ''),
       fallback: kind === 'youtube' && !v.poster ? `https://i.ytimg.com/vi/${key}/hqdefault.jpg` : '',
-      title: v.title || 'بدون عنوان', category: v.category || 'منوّع', description: v.description || '', featured: !!v.featured
+      title: v.title || 'Untitled', category: v.category || 'More', description: v.description || '', featured: !!v.featured
     };
   }
   const videos = (Array.isArray(window.REELS) ? window.REELS : []).filter(v => v && v.src).map(normalize);
   const byId = new Map(videos.map(v => [v.id, v]));
   const categories = [...new Set(videos.map(v => v.category))];
-  const NAMES = { 'Cartoons': 'كرتون', 'Scary stories': 'قصص رعب', 'All': 'المميز', 'Liked': 'قائمتي' };
+  const NAMES = { 'All': 'Featured', 'Liked': 'My list' };
   const label = c => NAMES[c] || c;
-  const many = n => n === 1 ? 'فيديو واحد' : n === 2 ? 'فيديوهان' : n <= 10 ? `${n} فيديوهات` : `${n} فيديو`;
+  const many = n => n === 1 ? '1 video' : `${n} videos`;
 
   /* each category has its own pair of lights */
-  const KNOWN = { 'مهارات Claude': ['#ff7a3d', '#ff2e93'], 'Cartoons': ['#ffd23f', '#19c8ff'], 'Scary stories': ['#ff2d55', '#7a3cff'] };
+  const KNOWN = { 'Claude skills': ['#ff7a3d', '#ff2e93'], 'Cartoons': ['#ffd23f', '#19c8ff'], 'Scary stories': ['#ff2d55', '#7a3cff'] };
   const SPARE = [['#3df2c1', '#3d7bff'], ['#ff9f1c', '#ff4d6d'], ['#b5ff3d', '#19c8ff'], ['#c77dff', '#ff5d8f']];
   const lights = new Map(categories.map((c, i) => [c, KNOWN[c] || SPARE[i % SPARE.length]]));
   const paint = cat => { const [a, b] = lights.get(cat) || SPARE[0]; document.body.style.setProperty('--a', a); document.body.style.setProperty('--b', b); };
@@ -453,14 +459,14 @@ body.playing { overflow: hidden; }
     say.innerHTML = `
       <h1 dir="auto">${esc(v.title)}</h1>
       <div class="meta">
-        <span class="top"><b>${rank}</b>في ${esc(label(v.category))}</span>
-        <span>فيديو قصير</span><span>عمودي</span>
+        <span class="top"><b>${rank}</b>in ${esc(label(v.category))}</span>
+        <span>Short video</span><span>Vertical</span>
       </div>
       ${v.description ? `<p dir="auto">${esc(v.description)}</p>` : ''}
       <div class="acts">
-        <button class="watch" data-open="${v.id}">${I.play}شاهد الآن</button>
-        <button class="round" data-mine="${v.id}" aria-pressed="${liked.has(v.id)}" aria-label="${liked.has(v.id) ? 'إزالة من قائمتي' : 'أضف إلى قائمتي'}" title="قائمتي">${liked.has(v.id) ? I.check : I.plus}</button>
-        <button class="round" data-share="${v.id}" aria-label="مشاركة" title="مشاركة">${I.share}</button>
+        <button class="watch" data-open="${v.id}">${I.play}Watch now</button>
+        <button class="round" data-mine="${v.id}" aria-pressed="${liked.has(v.id)}" aria-label="${liked.has(v.id) ? 'Remove from my list' : 'Add to my list'}" title="My list">${liked.has(v.id) ? I.check : I.plus}</button>
+        <button class="round" data-share="${v.id}" aria-label="Share" title="Share">${I.share}</button>
       </div>
       ${n > 1 ? `<div class="picks">${state.spot.map((s, j) => `<button data-pick="${j}" aria-current="${j === state.at}" aria-label="${esc(s.title)}">${pic(s)}</button>`).join('')}</div>` : ''}`;
     say.classList.remove('rise'); void say.offsetWidth; say.classList.add('rise');
@@ -474,14 +480,14 @@ body.playing { overflow: hidden; }
   function share(id) {
     const v = byId.get(id), url = location.href.split('#')[0] + '#v-' + v.id;
     if (navigator.share) navigator.share({ title: v.title, url }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('تم نسخ الرابط'), () => toast(url));
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast(url));
     else toast(url);
   }
   say.addEventListener('click', e => {
     const p = e.target.closest('[data-pick]'); if (p) { feature(+p.dataset.pick); startSpin(); $(`[data-pick="${state.at}"]`, say)?.focus(); return; }
     const o = e.target.closest('[data-open]'); if (o) { open(o.dataset.open, $('.poster', hero)); return; }
     const m = e.target.closest('[data-mine]');
-    if (m) { const on = like(m.dataset.mine); toast(on ? 'أضيف إلى قائمتي' : 'أزيل من قائمتي'); drawTabs(); drawShelves(); feature(state.at); $('[data-mine]', say)?.focus(); return; }
+    if (m) { const on = like(m.dataset.mine); toast(on ? 'Added to my list' : 'Removed from my list'); drawTabs(); drawShelves(); feature(state.at); $('[data-mine]', say)?.focus(); return; }
     const s = e.target.closest('[data-share]'); if (s) share(s.dataset.share);
   });
 
@@ -489,15 +495,15 @@ body.playing { overflow: hidden; }
   const shelves = $('#shelves');
   const card = (v, at) => `<a class="card ${at != null ? 'cont' : ''}" href="#v-${v.id}" data-id="${v.id}">
       ${pic(v)}
-      ${liked.has(v.id) ? `<span class="mine" aria-label="في قائمتي">${I.check}</span>` : ''}
+      ${liked.has(v.id) ? `<span class="mine" aria-label="In my list">${I.check}</span>` : ''}
       <span class="cap"><b dir="auto">${esc(v.title)}</b></span>
       ${at != null ? `<span class="prog"><i style="width:${Math.round(at * 100)}%"></i></span>` : ''}</a>`;
   const shelf = (title, list, ats) => `
     <section class="shelf">
       <header><h2>${esc(title)}</h2><span>${many(list.length)}</span></header>
       <div class="lane">${list.map((v, i) => card(v, ats?.[i])).join('')}</div>
-      <button class="edge bwd round" data-step="1" aria-label="السابق">${I.right}</button>
-      <button class="edge fwd round" data-step="-1" aria-label="التالي">${I.left}</button>
+      <button class="edge bwd round" data-step="-1" aria-label="Previous">${I.left}</button>
+      <button class="edge fwd round" data-step="1" aria-label="Next">${I.right}</button>
     </section>`;
   const gridOf = (title, list) => `
     <section class="shelf"><header><h2>${esc(title)}</h2><span>${many(list.length)}</span></header>
@@ -505,19 +511,19 @@ body.playing { overflow: hidden; }
 
   function drawShelves() {
     const q = state.q.trim().toLowerCase();
-    if (!videos.length) { shelves.innerHTML = `<div class="empty"><h3>لا يوجد ما تشاهده بعد</h3><p>تظهر الفيديوهات هنا فور إضافتها.</p></div>`; return; }
+    if (!videos.length) { shelves.innerHTML = `<div class="empty"><h3>Nothing to watch yet</h3><p>Videos appear here as soon as they are added.</p></div>`; return; }
     if (q) {
       const hits = videos.filter(v => (v.title + ' ' + v.category + ' ' + label(v.category) + ' ' + v.description).toLowerCase().includes(q));
-      shelves.innerHTML = hits.length ? gridOf(`نتائج «${state.q.trim()}»`, hits)
-        : `<div class="empty"><h3>لا نتائج لـ «${esc(state.q.trim())}»</h3><p>جرّب كلمة أقصر أو اسم قسم.</p><button class="pill" id="clear">امسح البحث</button></div>`;
+      shelves.innerHTML = hits.length ? gridOf(`Results for “${state.q.trim()}”`, hits)
+        : `<div class="empty"><h3>No results for “${esc(state.q.trim())}”</h3><p>Try a shorter word or a category name.</p><button class="pill" id="clear">Clear search</button></div>`;
       return;
     }
     if (state.cat !== 'All') { shelves.innerHTML = gridOf(label(state.cat), state.list); return; }
     let html = '';
     const going = seen.filter(s => s.at < .95).slice(0, 12);
-    if (going.length) html += shelf('متابعة المشاهدة', going.map(s => byId.get(s.id)), going.map(s => s.at));
+    if (going.length) html += shelf('Continue watching', going.map(s => byId.get(s.id)), going.map(s => s.at));
     const mine = videos.filter(v => liked.has(v.id));
-    if (mine.length) html += shelf('قائمتي', mine);
+    if (mine.length) html += shelf('My list', mine);
     for (const c of categories) html += shelf(label(c), videos.filter(v => v.category === c));
     shelves.innerHTML = html; fitEdges();
   }
@@ -574,7 +580,7 @@ body.playing { overflow: hidden; }
     if (to === 'home') { closeFind(); pick('All'); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }
     else if (to === 'search') { finder.hidden = false; $('#q').focus(); }
     else if (to === 'reels') { if (videos.length) open((state.list[0] || videos[0]).id); }
-    else if (to === 'mine') { if (liked.size) { closeFind(); pick('Liked'); shelves.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); } else toast('قائمتك فارغة. اضغط + على أي فيديو لإضافته.'); }
+    else if (to === 'mine') { if (liked.size) { closeFind(); pick('Liked'); shelves.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); } else toast('Your list is empty. Press + on any video to add it.'); }
     else if (to === 'lucky') { const pool = state.list.length ? state.list : videos; if (pool.length) open(pool[Math.floor(Math.random() * pool.length)].id); }
   });
   $('#q').addEventListener('input', e => {
@@ -590,15 +596,15 @@ body.playing { overflow: hidden; }
     <article class="reel paused ${v.kind === 'drive' ? 'embed' : ''}" data-id="${v.id}">
       <div class="stage">
         <div class="media">${pic(v, false)}</div>
-        ${v.kind === 'drive' ? '' : `<button class="tap" aria-label="تشغيل أو إيقاف. نقرتان للإضافة إلى قائمتي.">${I.play}</button>`}
+        ${v.kind === 'drive' ? '' : `<button class="tap" aria-label="Play or pause. Double-tap to add to my list.">${I.play}</button>`}
         <div class="info">
           <span class="tag">${esc(label(v.category))}</span>
           <h2 dir="auto">${esc(v.title)}</h2>
           ${v.description ? `<p dir="auto">${esc(v.description)}</p>` : ''}
         </div>
         <div class="acts2">
-          <button data-like="${v.id}" aria-pressed="${liked.has(v.id)}" aria-label="قائمتي"><span class="ic">${I.heart}</span><span>قائمتي</span></button>
-          <button data-share="${v.id}" aria-label="مشاركة"><span class="ic">${I.share}</span><span>مشاركة</span></button>
+          <button data-like="${v.id}" aria-pressed="${liked.has(v.id)}" aria-label="My list"><span class="ic">${I.heart}</span><span>My list</span></button>
+          <button data-share="${v.id}" aria-label="Share"><span class="ic">${I.share}</span><span>Share</span></button>
         </div>
         <div class="bar"><i></i></div>
       </div>
@@ -618,7 +624,7 @@ body.playing { overflow: hidden; }
       el.addEventListener('playing', () => reel.classList.remove('paused'));
       el.addEventListener('pause', () => { if (!el.ended) reel.classList.add('paused'); });
       el.addEventListener('ended', () => ended(reel));
-      el.addEventListener('error', () => box.insertAdjacentHTML('afterend', `<div class="fail"><strong>تعذّر تحميل هذا الفيديو</strong><span>تحقق من الرابط أو اسم الملف في قائمة الفيديوهات.</span></div>`));
+      el.addEventListener('error', () => box.insertAdjacentHTML('afterend', `<div class="fail"><strong>This video could not be loaded</strong><span>Check the link or file name in the video list.</span></div>`));
       box.replaceChildren(el);
       reel.player = { el };
     } else {
@@ -688,13 +694,13 @@ body.playing { overflow: hidden; }
     $('#amb').style.backgroundImage = v.poster ? `url("${v.fallback || v.poster}")` : 'none';
     $('#count').textContent = `${i + 1} / ${state.queue.length}`;
     const up = state.queue.slice(i + 1, i + 5);
-    $('#next').innerHTML = up.length ? '<h3>التالي</h3>' + up.map(u => `<a href="#v-${u.id}" data-jump="${u.id}">${pic(u) || '<span class="ph"></span>'}<b dir="auto">${esc(u.title)}</b></a>`).join('') : '';
+    $('#next').innerHTML = up.length ? '<h3>Up next</h3>' + up.map(u => `<a href="#v-${u.id}" data-jump="${u.id}">${pic(u) || '<span class="ph"></span>'}<b dir="auto">${esc(u.title)}</b></a>`).join('') : '';
     history.replaceState(null, '', '#v-' + v.id);
   }
   const watch = new IntersectionObserver(es => { for (const en of es) if (en.isIntersecting) setActive($$('.reel', feed).indexOf(en.target)); }, { root: feed, threshold: .6 });
   const now = () => $$('.reel', feed)[state.active];
   const go = d => $$('.reel', feed)[state.active + d]?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
-  const drawSound = () => { const b = $('#sound'); b.setAttribute('aria-pressed', String(!state.muted)); b.innerHTML = (state.muted ? I.off : I.on) + `<span>${state.muted ? 'الصوت مغلق' : 'الصوت يعمل'}</span>`; };
+  const drawSound = () => { const b = $('#sound'); b.setAttribute('aria-pressed', String(!state.muted)); b.innerHTML = (state.muted ? I.off : I.on) + `<span>${state.muted ? 'Sound off' : 'Sound on'}</span>`; };
   const toggleSound = () => { state.muted = !state.muted; drawSound(); const r = now(); if (r) apply(r); };
   const togglePlay = () => { const r = now(); if (!r) return; r.want = !r.want; if (r.player?.yt) r.classList.toggle('paused', !r.want); apply(r); };
 
@@ -736,7 +742,7 @@ body.playing { overflow: hidden; }
   let tapT;
   feed.addEventListener('click', e => {
     const l = e.target.closest('[data-like]');
-    if (l) { const on = like(l.dataset.like); l.setAttribute('aria-pressed', String(on)); toast(on ? 'أضيف إلى قائمتي' : 'أزيل من قائمتي'); return; }
+    if (l) { const on = like(l.dataset.like); l.setAttribute('aria-pressed', String(on)); toast(on ? 'Added to my list' : 'Removed from my list'); return; }
     const s = e.target.closest('[data-share]'); if (s) { share(s.dataset.share); return; }
     const tap = e.target.closest('.tap'); if (!tap) return;
     if (tapT) {                                   // second tap in time: add to the list, with a burst where the finger landed
@@ -755,7 +761,7 @@ body.playing { overflow: hidden; }
   });
   $('#back').addEventListener('click', () => { history.pushState(null, '', '#top'); hide(); });
   $('#sound').addEventListener('click', toggleSound);
-  $('#auto').addEventListener('click', e => { state.auto = !state.auto; store.set('auto', state.auto); e.currentTarget.setAttribute('aria-pressed', String(state.auto)); toast(state.auto ? 'سيُشغَّل التالي تلقائياً' : 'سيتكرر هذا الفيديو'); });
+  $('#auto').addEventListener('click', e => { state.auto = !state.auto; store.set('auto', state.auto); e.currentTarget.setAttribute('aria-pressed', String(state.auto)); toast(state.auto ? 'The next video will play automatically' : 'This video will repeat'); });
   $('#prev').addEventListener('click', () => go(-1));
   $('#nextb').addEventListener('click', () => go(1));
   addEventListener('keydown', e => {
