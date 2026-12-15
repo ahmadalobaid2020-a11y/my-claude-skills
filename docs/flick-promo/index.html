@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flick — برومو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+/* A 28-second vertical promo for the Flick reels page.
+   One GSAP timeline holds all time; every visual is a pure function of tl.time().
+   Hidden keys: R restart, Space pause. ?debug=1 shows a scrub bar, ?clean=1 holds autoplay. */
+:root {
+  --bg: #060a1c; --ink: #f4f6ff; --coral: #ff3d6e; --orange: #ff8a3d;
+  --fit: 1;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { font-family: "Rubik", system-ui, sans-serif; color: var(--ink); }
+#stage {
+  position: fixed; left: 50%; top: 50%; width: 1080px; height: 1920px;
+  transform: translate(-50%, -50%) scale(var(--fit)); overflow: hidden; background: var(--bg);
+  direction: rtl;
+}
+#stage * { position: absolute; }
+
+/* ---- background: one grainy gradient per mood, cross-lit by the timeline ---- */
+.mood { inset: -200px; opacity: 0; will-change: opacity, transform; }
+.m0 { opacity: .55; background:
+  radial-gradient(900px 900px at 78% 12%, rgba(255, 61, 110, .55), transparent 70%),
+  radial-gradient(1000px 1000px at 12% 88%, rgba(255, 138, 61, .42), transparent 70%),
+  radial-gradient(900px 900px at 50% 50%, #131c4a, transparent 75%); }
+.m1 { background:
+  radial-gradient(1000px 1000px at 20% 14%, rgba(124, 77, 255, .75), transparent 70%),
+  radial-gradient(900px 900px at 85% 82%, rgba(61, 142, 255, .5), transparent 70%),
+  radial-gradient(900px 900px at 50% 50%, #1a1250, transparent 75%); }
+.m2 { background:
+  radial-gradient(1000px 1000px at 80% 20%, rgba(255, 194, 26, .7), transparent 70%),
+  radial-gradient(900px 900px at 14% 80%, rgba(26, 214, 190, .5), transparent 70%),
+  radial-gradient(900px 900px at 50% 50%, #3a2a08, transparent 75%); }
+.m3 { background:
+  radial-gradient(1000px 1000px at 50% 8%, rgba(214, 20, 46, .7), transparent 70%),
+  radial-gradient(900px 900px at 88% 90%, rgba(120, 10, 60, .55), transparent 70%),
+  radial-gradient(900px 900px at 50% 50%, #2a0509, transparent 75%); }
+#grain { inset: 0; opacity: .16; mix-blend-mode: overlay; pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"); }
+#vig { inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(2, 4, 14, .7)); }
+
+/* ---- the reel world: iris window > camera > pan > four decks of three columns ---- */
+#iris { inset: 0; clip-path: circle(0px at 540px 960px); }
+#cam { inset: 0; transform-origin: 540px 960px; will-change: transform, opacity; }
+#pan { inset: 0; will-change: transform; }
+.deck { top: 0; width: 1080px; height: 1920px; }
+.col { top: -100px; width: 560px; will-change: transform; }
+.card {
+  position: relative !important; display: block; width: 560px; height: 996px; margin-bottom: 32px;
+  border-radius: 44px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
+}
+.card .g { inset: 0; }
+.card .shape { left: 50%; top: 40%; width: 250px; height: 250px; margin: -125px 0 0 -125px; border-radius: 50%; }
+.card .shape.ring { background: none !important; border: 46px solid; }
+.card .shape.tri { border-radius: 0; clip-path: polygon(50% 4%, 98% 92%, 2% 92%); }
+.card .shape.bar { border-radius: 40px; width: 120px; height: 330px; margin: -165px 0 0 -60px; transform: rotate(24deg); }
+.card .fade { inset: 45% 0 0 0; background: linear-gradient(transparent, rgba(4, 6, 18, .92)); }
+.card b { right: 36px; left: 36px; bottom: 44px; font-weight: 600; font-size: 44px; line-height: 1.28; text-align: start; }
+.card i { right: 32px; top: 32px; width: 64px; height: 64px; border-radius: 50%; background: rgba(255, 255, 255, .92); }
+.card i::after { content: ""; position: absolute; left: 25px; top: 19px; border-left: 20px solid #0b1230; border-top: 13px solid transparent; border-bottom: 13px solid transparent; }
+#dim { inset: 0; background: #04061a; opacity: 0; }
+
+/* ---- opening dot / play button, and the ring that becomes the iris ---- */
+#dot { left: 495px; top: 915px; width: 90px; height: 90px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--coral), var(--orange)); box-shadow: 0 0 80px rgba(255, 61, 110, .7); will-change: transform, opacity; }
+#tri { left: 35px; top: 26px; opacity: 0; border-left: 30px solid #fff; border-top: 19px solid transparent; border-bottom: 19px solid transparent; }
+#ring { left: 540px; top: 960px; width: 0; height: 0; border-radius: 50%; border: 0 solid var(--coral); opacity: 0; box-shadow: 0 0 120px rgba(255, 61, 110, .6); }
+
+/* ---- words ---- */
+.scrim { left: 0; right: 0; height: 900px; opacity: 0; pointer-events: none; }
+#scB { bottom: 0; background: linear-gradient(transparent, rgba(4, 6, 18, .94) 55%); }
+#scT { top: 0; background: linear-gradient(rgba(4, 6, 18, .94) 40%, transparent); }
+.t { opacity: 0; white-space: nowrap; will-change: transform, opacity, filter; }
+#num { right: 80px; bottom: 330px; font-weight: 800; font-size: 430px; line-height: .9; letter-spacing: -8px;
+  background: linear-gradient(120deg, #fff 30%, #ffc9a8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#l1 { right: 86px; bottom: 210px; font-weight: 500; font-size: 84px; }
+#l1 em, #save em { position: static; font-style: normal; color: var(--coral); }
+#w1 { right: 70px; top: 190px; font-weight: 700; font-size: 230px; }
+#w2 { left: 70px; bottom: 210px; font-weight: 700; font-size: 250px; color: #ffd84a; }
+#w3 { left: 0; right: 0; top: 700px; text-align: center; font-weight: 800; font-size: 420px; color: #fff; text-shadow: 0 0 90px rgba(255, 30, 60, .9); }
+#save { left: 0; right: 0; top: 170px; text-align: center; font-weight: 600; font-size: 104px; opacity: 1; }
+#save span { position: relative; display: inline-block; opacity: 0; will-change: transform, opacity, filter; }
+
+/* ---- the save beat: hero card, taps, heart, my-list stack ---- */
+#hero { left: 260px; top: 462px; opacity: 0; will-change: transform, opacity; }
+#hero .card { margin: 0; box-shadow: 0 50px 140px rgba(0, 0, 0, .7); }
+.tap { left: 540px; top: 900px; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; border: 10px solid #fff; opacity: 0; }
+#heart { left: 540px; top: 900px; width: 340px; height: 340px; margin: -170px 0 0 -170px; opacity: 0; filter: drop-shadow(0 20px 50px rgba(255, 61, 110, .7)); }
+.bit { left: 540px; top: 900px; width: 44px; height: 44px; margin: -22px 0 0 -22px; opacity: 0; }
+#stack { left: 740px; top: 1400px; width: 200px; height: 420px; opacity: 0; will-change: transform, opacity; }
+#stack u { left: 20px; top: 0; width: 160px; height: 284px; border-radius: 22px; border: 3px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .1); }
+#stack u:nth-child(1) { transform: rotate(-9deg); } #stack u:nth-child(2) { transform: rotate(6deg); }
+#stack strong { left: -60px; right: -60px; top: 312px; text-align: center; font-weight: 600; font-size: 58px; }
+#plus { left: 140px; top: -34px; width: 88px; height: 88px; border-radius: 50%; background: var(--coral); opacity: 0;
+  font-weight: 700; font-size: 46px; line-height: 88px; text-align: center; direction: ltr; }
+
+/* ---- the wall that spells the name ---- */
+#wall { inset: 0; will-change: transform; transform-origin: 540px 960px; }
+.tile { left: 0; top: 0; width: 40px; height: 68px; margin: -34px 0 0 -20px; border-radius: 9px; opacity: 0; will-change: transform, opacity; }
+#sheen { left: -700px; top: 480px; width: 420px; height: 900px; opacity: 0; transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); mix-blend-mode: overlay;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+#cta { left: 290px; top: 1330px; width: 500px; height: 132px; border-radius: 66px; background: #fff; color: #0b1230; opacity: 0;
+  font-weight: 700; font-size: 62px; line-height: 132px; text-align: center; box-shadow: 0 24px 70px rgba(255, 138, 61, .45); will-change: transform, opacity; }
+#cta::after { content: ""; position: absolute; left: 76px; top: 44px; border-left: 34px solid #0b1230; border-top: 22px solid transparent; border-bottom: 22px solid transparent; }
+#cta span { position: static; padding-left: 60px; }
+
+/* ---- review panel, only with ?debug=1 ---- */
+#ui { position: fixed; left: 0; right: 0; bottom: 0; display: none; gap: 12px; align-items: center; padding: 10px 14px; background: rgba(0, 0, 0, .7); color: #fff; font: 14px system-ui; direction: ltr; z-index: 9; }
+#ui.on { display: flex; } #ui input { flex: 1; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="mb" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur id="mbn" stdDeviation="0 0"/></filter></svg>
+
+<div id="stage">
+  <div class="mood m0"></div><div class="mood m1"></div><div class="mood m2"></div><div class="mood m3"></div>
+
+  <div id="iris"><div id="cam"><div id="pan"></div></div><div id="dim"></div></div>
+
+  <div id="wall"></div>
+  <div id="sheen"></div>
+
+  <div class="scrim" id="scB"></div><div class="scrim" id="scT"></div>
+
+  <div class="t" id="num">٠</div>
+  <div class="t" id="l1">ريل <em>بلا</em> تسجيل دخول</div>
+  <div class="t" id="w1">مهارات</div>
+  <div class="t" id="w2">كرتون</div>
+  <div class="t" id="w3">رعب</div>
+  <div id="save"><span>احفظ</span> <span>ما</span> <span><em>يعجبك</em></span></div>
+
+  <div id="hero"></div>
+  <div class="tap" id="tap1"></div><div class="tap" id="tap2"></div>
+  <svg id="heart" viewBox="0 0 100 100"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3d6e"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient></defs><path fill="url(#hg)" d="M50 88C20 66 6 50 6 32 6 18 17 8 30 8c8 0 15 4 20 11C55 12 62 8 70 8c13 0 24 10 24 24 0 18-14 34-44 56z"/></svg>
+  <div id="bits"></div>
+  <div id="stack"><u></u><u></u><u></u><strong>قائمتي</strong><div id="plus">+١</div></div>
+
+  <div id="cta"><span>شاهد الآن</span></div>
+
+  <div id="ring"></div>
+  <div id="dot"><div id="tri"></div></div>
+
+  <div id="grain"></div><div id="vig"></div>
+</div>
+
+<div id="ui"><button id="pp">Pause</button><input id="scrub" type="range" min="0" max="1000" value="0"><span id="clock">0.00s</span></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
+  const W = 1080, H = 1920, DURATION = 28;
+  const stage = $('#stage');
+  const fit = () => stage.style.setProperty('--fit', Math.min(innerWidth / W, innerHeight / H));
+  fit(); addEventListener('resize', fit);
+
+  /* ---------- content: real titles from the reels list ---------- */
+  const T = {
+    claude: ['٥٦ مهارة موشن جرافيك في مستودع واحد', 'Claude يشتغل كمصمم موشن', 'حوّل مشروعك لفيديو إعلان بكلمة وحدة', 'إعلان لمنتجك بدون مصمم', 'HTML يطلع فيديو', '٥ خطوات تخلي Claude يفهمك من أول رسالة', '٦٦ مهارة في Claude أثبّتها بأمر واحد'],
+    toon: ['Heckle and Jeckle: The Huge Cartoon Magpies Nobody Remembers', 'Gravity Falls Hid Secret Codes in Its End Credits'],
+    scary: ['The Radio That Never Stopped', 'Why Page 21 Made Him Resign', 'The Redacted Renner Station Frequency', 'The Mystery of the Stenberg Station Watch', 'The Liwanag Watch That Shouldn\'t Exist', 'The Mystery of the Warm Mirror', 'The Frozen Hallways of Wiebe Station'],
+  };
+  const LOOK = {
+    claude: { g: ['linear-gradient(160deg,#7c4dff,#22145e)', 'linear-gradient(200deg,#3d8eff,#1a1250)', 'linear-gradient(140deg,#a04dff,#2a0f5c)'], s: ['#ffb86b', '#9fe8ff', '#ffffff'] },
+    toon: { g: ['linear-gradient(160deg,#ffc21a,#ff6a1a)', 'linear-gradient(200deg,#1ad6be,#0b5c7a)', 'linear-gradient(140deg,#ff8ad1,#7a2aa8)'], s: ['#0b1230', '#fff3b0', '#ffe14a'] },
+    scary: { g: ['linear-gradient(160deg,#a3122a,#170408)', 'linear-gradient(200deg,#5a0a3a,#0c0410)', 'linear-gradient(140deg,#d6142e,#2a0509)'], s: ['#ff3d6e', '#1a0508', '#ffd0d6'] },
+  };
+  const SHAPES = ['', 'ring', 'tri', 'bar'];
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const card = (kind, i) => {
+    const L = LOOK[kind], sh = SHAPES[(i * 3 + kind.length) % 4], col = L.s[i % 3], ttl = T[kind][i % T[kind].length];
+    const paint = sh === 'ring' ? `border-color:${col}` : `background:${col}`;
+    return `<div class="card"><div class="g" style="background:${L.g[i % 3]}"></div><div class="shape ${sh}" style="${paint}"></div><div class="fade"></div><i></i><b dir="auto">${esc(ttl)}</b></div>`;
+  };
+
+  /* four decks side by side: mixed, then one per category. Each deck: three columns that loop. */
+  const N = 6, STEP = 996 + 32, SPAN = N * STEP, GAP = 1900;
+  const DECKS = [['claude', 'scary', 'toon'], ['claude'], ['toon'], ['scary']];
+  const cols = [];
+  $('#pan').innerHTML = DECKS.map((kinds, d) => {
+    let html = `<div class="deck" style="left:${d * GAP}px">`;
+    [-340, 260, 860].forEach((x, c) => {
+      let cards = '';
+      for (let r = 0; r < N * 2; r++) { const i = r % N; cards += card(kinds[(i + c) % kinds.length], i + c * 2 + d); }
+      html += `<div class="col" data-c="${c}" style="left:${x}px">${cards}</div>`;
+    });
+    return html + '</div>';
+  }).join('');
+  document.querySelectorAll('.col').forEach((el, k) => {
+    const c = +el.dataset.c;
+    cols.push({ el, dir: c === 1 ? 1 : -1, sp: c === 1 ? 1 : .62, seed: c === 1 ? 300 : 900 + c * 700 + k * 130 });
+  });
+  $('#hero').innerHTML = card('scary', 0);
+
+  /* burst bits around the heart: fixed angles, no randomness */
+  $('#bits').innerHTML = Array.from({ length: 12 }, (_, i) =>
+    `<svg class="bit" viewBox="0 0 100 100"><path fill="${i % 2 ? '#ff8a3d' : '#ff3d6e'}" d="M50 88C20 66 6 50 6 32 6 18 17 8 30 8c8 0 15 4 20 11C55 12 62 8 70 8c13 0 24 10 24 24 0 18-14 34-44 56z"/></svg>`).join('');
+  const bits = [...document.querySelectorAll('.bit')];
+
+  /* the wall: 45 tiles that start as a screen-filling grid and end as the word "flick" */
+  const GLYPH = {
+    f: [' ###', '#   ', '### ', '#   ', '#   ', '#   ', '#   '],
+    l: ['#', '#', '#', '#', '#', '#', '#'],
+    i: ['#', ' ', '#', '#', '#', '#', '#'],
+    c: ['    ', '    ', ' ###', '#   ', '#   ', '#   ', ' ###'],
+    k: ['#   ', '#   ', '#  #', '# # ', '##  ', '# # ', '#  #'],
+  };
+  const CW = 46, CH = 76, LEFT = 170, TOP = 634, cells = [];
+  let cx = 0;
+  for (const ch of 'flick') {
+    GLYPH[ch].forEach((row, r) => [...row].forEach((v, c) => { if (v === '#') cells.push({ x: LEFT + CW / 2 + (cx + c) * CW, y: TOP + CH / 2 + r * CH }); }));
+    cx += GLYPH[ch][0].length + 1;
+  }
+  const TILE = ['linear-gradient(160deg,#7c4dff,#3d8eff)', 'linear-gradient(160deg,#ffc21a,#ff6a1a)', 'linear-gradient(160deg,#ff3d6e,#a3122a)', 'linear-gradient(160deg,#1ad6be,#3d8eff)', 'linear-gradient(160deg,#ff8a3d,#ff3d6e)'];
+  $('#wall').innerHTML = cells.map((_, i) => `<div class="tile" style="background:${TILE[(i * 7) % 5]}"></div>`).join('');
+  const tiles = [...document.querySelectorAll('.tile')];
+  /* grid order is shuffled by a fixed permutation so letters assemble from all over the wall */
+  const wallAt = i => { const j = (i * 17) % 45; return { x: 140 + (j % 5) * 200, y: -240 + Math.floor(j / 5) * 300 }; };
+  tiles.forEach((el, i) => { const p = wallAt(i); gsap.set(el, { x: p.x, y: p.y, scale: 3.6 }); });
+
+  /* ---------- state driven by the timeline, drawn by render() ---------- */
+  const S = { flow: 0, iris: 0, mb: 0, n: 0 };
+  const AR = '٠١٢٣٤٥٦٧٨٩', toAr = n => String(n).replace(/\d/g, d => AR[d]);
+  const iris = $('#iris'), ring = $('#ring'), pan = $('#pan'), mbn = $('#mbn'), num = $('#num'), moods = [...document.querySelectorAll('.mood')];
+  function render(t) {
+    for (const c of cols) {
+      const off = ((S.flow * c.sp + c.seed) % SPAN + SPAN) % SPAN;
+      c.el.style.transform = `translate3d(0,${c.dir > 0 ? -off : off - SPAN}px,0)`;
+    }
+    iris.style.clipPath = S.iris >= 1300 ? 'none' : `circle(${S.iris.toFixed(1)}px at 540px 960px)`;
+    const rw = Math.max(4, 22 - S.iris / 60);
+    ring.style.width = ring.style.height = (S.iris * 2) + 'px';
+    ring.style.margin = `${-S.iris}px 0 0 ${-S.iris}px`; ring.style.borderWidth = rw + 'px';
+    if (S.mb > .5) { mbn.setAttribute('stdDeviation', S.mb.toFixed(1) + ' 0'); pan.style.filter = 'url(#mb)'; } else pan.style.filter = 'none';
+    num.textContent = toAr(Math.round(S.n));
+    /* the background breathes: slow drift as a pure function of time */
+    moods.forEach((m, i) => { m.style.transform = `translate3d(${Math.sin(t * .42 + i * 1.7) * 70}px,${Math.cos(t * .33 + i * 2.1) * 90}px,0) rotate(${Math.sin(t * .2 + i) * 4}deg)`; });
+  }
+
+  /* ---------- the timeline: absolute seconds ---------- */
+  const tl = gsap.timeline({ paused: true });
+  const IR = false;
+  const words = (el, at, from) => tl.fromTo(el, { opacity: 0, filter: 'blur(16px)', ...from }, { opacity: 1, x: 0, y: 0, scale: 1, filter: 'blur(0px)', duration: .6, ease: 'power3.out', immediateRender: IR }, at);
+  const leave = (el, at, to) => tl.to(el, { opacity: 0, filter: 'blur(14px)', duration: .4, ease: 'power2.in', ...to }, at);
+  const mood = (i, at, d = .7) => moods.forEach((m, k) => tl.to(m, { opacity: k === i ? 1 : 0, duration: d, ease: 'sine.inOut' }, at));
+  const dot = $('#dot'), cam = $('#cam'), dim = $('#dim'), hero = $('#hero'), stack = $('#stack'), wall = $('#wall');
+  gsap.set(cam, { scale: 1.4, rotation: -8 });
+
+  /* 0–3  a dot in the dark becomes a play button; the camera goes through it */
+  tl.to(dot, { scale: 1.3, duration: .35, ease: 'sine.inOut', yoyo: true, repeat: 1 }, .25)
+    .to(dot, { scale: 1.3, duration: .3, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 1.0)
+    .to(dot, { scale: 2.9, duration: .55, ease: 'back.out(2.2)' }, 1.55)
+    .fromTo('#tri', { opacity: 0, scale: .3 }, { opacity: 1, scale: 1, duration: .35, ease: 'back.out(3)', immediateRender: IR }, 1.7)
+    .to(dot, { scale: 2.5, duration: .14, ease: 'power2.in' }, 2.12)
+    .to(dot, { scale: 5, opacity: 0, duration: .4, ease: 'power2.out' }, 2.26)
+    .fromTo(S, { iris: 0 }, { iris: 130, duration: .08, ease: 'none', immediateRender: IR }, 2.2)
+    .to(S, { iris: 1400, duration: 1.0, ease: 'power3.in' }, 2.28)
+    .fromTo(ring, { opacity: 0 }, { opacity: 1, duration: .1, immediateRender: IR }, 2.2)
+    .to(ring, { opacity: 0, duration: .3 }, 3.0)
+    .to(moods[0], { opacity: 1, duration: .8 }, 2.3);
+
+  /* the column never stops: one distance tween, then a soft brake for the close-up */
+  tl.to(S, { flow: 3700, duration: 12.6, ease: 'none' }, 2.4)
+    .to(S, { flow: 3850, duration: 1, ease: 'power2.out' }, 15.0);
+
+  /* 3–9  riding the column */
+  tl.to(cam, { scale: 1, rotation: 0, duration: 2.5, ease: 'power3.out' }, 2.3)
+    .to(cam, { scale: 1.07, duration: 4.1, ease: 'sine.inOut' }, 4.8)
+    .to('#scB', { opacity: 1, duration: .6 }, 4.2)
+    .fromTo(num, { opacity: 0, y: 160, scale: .8, filter: 'blur(18px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .7, ease: 'power4.out', immediateRender: IR }, 4.4)
+    .fromTo(S, { n: 0 }, { n: 48, duration: 1.2, ease: 'power2.out', immediateRender: IR }, 4.45);
+  words('#l1', 5.3, { x: 140 });
+  leave(num, 8.35, { y: 120 }); leave('#l1', 8.45, { x: -120 });
+  tl.to('#scB', { opacity: 0, duration: .4 }, 8.5);
+
+  /* 9–15  three worlds: the camera whips sideways, the light changes with it */
+  const whip = (at, k, zoom) => {
+    tl.to(pan, { x: -GAP * k, duration: .7, ease: 'power4.inOut' }, at)
+      .to(S, { mb: 70, duration: .35, ease: 'power2.in' }, at)
+      .to(S, { mb: 0, duration: .35, ease: 'power2.out' }, at + .35)
+      .to(cam, { rotation: k % 2 ? 4 : -4, duration: .35, ease: 'power2.in' }, at)
+      .to(cam, { rotation: 0, scale: zoom, duration: .55, ease: 'back.out(1.6)' }, at + .35);
+    mood(k, at + .15, .5);
+  };
+  whip(9.0, 1, 1.14);
+  tl.to('#scT', { opacity: 1, duration: .4 }, 9.5);
+  words('#w1', 9.6, { x: 320 });
+  leave('#w1', 10.75, { x: -260 });
+  tl.to('#scT', { opacity: 0, duration: .3 }, 10.8);
+
+  whip(11.0, 2, .9);
+  tl.to('#scB', { opacity: 1, duration: .4 }, 11.5);
+  words('#w2', 11.6, { y: 260, rotation: -6 });
+  leave('#w2', 12.75, { y: 200 });
+  tl.to('#scB', { opacity: 0, duration: .3 }, 12.8);
+
+  whip(13.0, 3, 1.2);
+  tl.to(dim, { opacity: .62, duration: .4 }, 13.45);
+  words('#w3', 13.6, { scale: 2.4 });
+  tl.to('#w3', { x: 10, duration: .06, yoyo: true, repeat: 7, ease: 'none' }, 14.2);
+  leave('#w3', 14.7, { scale: .7 });
+
+  /* 15–20  the save: close-up, double tap, heart, into my list */
+  tl.to(cam, { scale: 1.5, duration: 1, ease: 'power3.inOut' }, 15.0)
+    .to(dim, { opacity: .74, duration: .6 }, 15.0)
+    .fromTo(hero, { opacity: 0, scale: .82, y: 90 }, { opacity: 1, scale: 1, y: 0, duration: .6, ease: 'back.out(1.5)', immediateRender: IR }, 15.25);
+  [['#tap1', 16.0], ['#tap2', 16.28]].forEach(([el, at]) => {
+    tl.fromTo(el, { opacity: .95, scale: .2 }, { opacity: 0, scale: 1.7, duration: .5, ease: 'power2.out', immediateRender: IR }, at)
+      .to(hero, { scale: .965, duration: .08, yoyo: true, repeat: 1, ease: 'power1.inOut' }, at);
+  });
+  tl.fromTo('#heart', { opacity: 0, scale: 0, rotation: -24 }, { opacity: 1, scale: 1.25, rotation: 0, duration: .34, ease: 'back.out(3)', immediateRender: IR }, 16.46)
+    .to('#heart', { scale: 1, duration: .2, ease: 'power2.inOut' }, 16.8)
+    .to('#heart', { y: -160, scale: .4, opacity: 0, duration: .45, ease: 'power2.in' }, 17.45);
+  bits.forEach((b, i) => {
+    const a = i / 12 * Math.PI * 2 + .3, R = 330 + (i % 3) * 90;
+    tl.fromTo(b, { opacity: 1, x: 0, y: 0, scale: .4, rotation: 0 }, { opacity: 0, x: Math.cos(a) * R, y: Math.sin(a) * R, scale: 1.3, rotation: (i % 2 ? 1 : -1) * 90, duration: .8, ease: 'power3.out', immediateRender: IR }, 16.5);
+  });
+  tl.to('#scT', { opacity: 1, duration: .4 }, 16.7);
+  document.querySelectorAll('#save span').forEach((w, i) => words(w, 16.9 + i * .16, { y: 90 }));
+  tl.fromTo(stack, { opacity: 0, x: 420, rotation: 14 }, { opacity: 1, x: 0, rotation: 0, duration: .6, ease: 'back.out(1.4)', immediateRender: IR }, 17.3)
+    .to(hero, { x: 300, y: 582, scale: .27, rotation: 5, duration: .75, ease: 'power3.inOut' }, 17.95)
+    .to(stack, { scale: 1.14, duration: .12, yoyo: true, repeat: 1, ease: 'power2.out' }, 18.66)
+    .fromTo('#plus', { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: .35, ease: 'back.out(3)', immediateRender: IR }, 18.72)
+    .to([stack, hero], { x: '+=560', opacity: 0, duration: .5, ease: 'power3.in' }, 19.5)
+    .to('#scT', { opacity: 0, duration: .4 }, 19.6);
+  document.querySelectorAll('#save span').forEach((w, i) => leave(w, 19.4 + i * .06, { y: -80 }));
+
+  /* 20–25  pull back: the reels are a wall, and the wall spells the name */
+  mood(0, 20.0, .9);
+  tl.to(cam, { scale: .3, opacity: 0, duration: .8, ease: 'power3.in' }, 20.0)
+    .to(dim, { opacity: 0, duration: .8 }, 20.0)
+    .fromTo(wall, { scale: 1.7 }, { scale: 1, duration: 1.5, ease: 'power3.out', immediateRender: IR }, 20.2);
+  tiles.forEach((el, i) => {
+    const p = wallAt(i), c = cells[i];
+    tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: .4, ease: 'power2.out', immediateRender: IR }, 20.25 + (p.y + 240) / 2700 * .5)
+      .to(el, { y: p.y + (i % 2 ? 60 : -60), duration: 1.2, ease: 'sine.inOut' }, 20.5)
+      .to(el, { x: c.x, y: c.y, scale: 1, rotation: i % 2 ? 180 : -180, duration: 1.25, ease: 'power3.inOut' }, 21.7 + (i * 13 % 45) * .012)
+      .to(el, { scale: 1.18, duration: .14, yoyo: true, repeat: 1, ease: 'power2.out' }, 23.75 + c.x / 1080 * .5);
+  });
+  tl.set('#tri', { opacity: 0 }, 2.7)
+    .set(dot, { x: -435, y: -1200, scale: .58, opacity: 1 }, 22.9)
+    .to(dot, { y: 168, duration: .9, ease: 'bounce.out' }, 23.0)
+    .fromTo('#sheen', { x: 0, opacity: 0 }, { x: 1900, opacity: 1, duration: .9, ease: 'power2.inOut', immediateRender: IR }, 23.7)
+    .to('#sheen', { opacity: 0, duration: .2 }, 24.5)
+    .to(wall, { scale: 1.06, duration: 3.2, ease: 'sine.inOut' }, 23.6);
+
+  /* 25–28  the call, then everything folds back into the dot it started from */
+  tl.fromTo('#cta', { opacity: 0, y: 140, scale: .7 }, { opacity: 1, y: 0, scale: 1, duration: .6, ease: 'back.out(1.8)', immediateRender: IR }, 25.2)
+    .to('#cta', { scale: 1.06, duration: .4, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 26.0)
+    .to('#cta', { opacity: 0, y: 120, scale: .8, duration: .4, ease: 'power2.in' }, 27.0);
+  tiles.forEach((el, i) => tl.to(el, { x: 540, y: 960, scale: .3, opacity: 0, duration: .55, ease: 'power3.in' }, 27.1 + (i * 13 % 45) * .004));
+  tl.to(dot, { x: 0, y: 0, scale: 1, duration: .7, ease: 'power3.inOut' }, 27.2)
+    .to(moods[0], { opacity: .55, duration: .7 }, 27.2)
+    .to({}, { duration: .01 }, DURATION - .01);
+
+  /* ---------- playback ---------- */
+  tl.eventCallback('onComplete', () => tl.play(0));
+  const scrub = $('#scrub'), clock = $('#clock'), pp = $('#pp');
+  let scrubbing = false;
+  (function frame() {
+    const t = tl.time(); render(t);
+    clock.textContent = t.toFixed(2) + 's'; if (!scrubbing) scrub.value = t / DURATION * 1000;
+    requestAnimationFrame(frame);
+  })();
+  const toggle = () => { if (tl.paused()) { tl.play(); pp.textContent = 'Pause'; } else { tl.pause(); pp.textContent = 'Play'; } };
+  pp.onclick = toggle;
+  scrub.addEventListener('pointerdown', () => { scrubbing = true; tl.pause(); pp.textContent = 'Play'; });
+  addEventListener('pointerup', () => { scrubbing = false; });
+  scrub.addEventListener('input', () => { tl.pause(); tl.time(scrub.value / 1000 * DURATION); });
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (/^[rR]$/.test(e.key)) { tl.pause(0); tl.play(); }
+  });
+  if (Q.has('debug')) $('#ui').classList.add('on');
+  const seek = t => { tl.pause(); tl.time(t, false); if (gsap.ticker.tick) gsap.ticker.tick(); render(t); };
+  window.OPENER = { W, H, tl, DURATION, seek, ready: false };
+  document.fonts.ready.then(() => { window.OPENER.ready = true; if (!Q.has('clean')) tl.play(0); });
+})();
+</script>
+</body>
+</html>
