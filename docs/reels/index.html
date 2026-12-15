@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reel Room</title>
+<meta name="description" content="Watch short videos and reels. No account needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Instrument+Sans:wght@400;500;600&family=Noto+Kufi+Arabic:wght@500;700&display=swap">
+<style>
+/* Layout: a screening room. Home is a lit banner over strips of film, one strip per
+   category; every frame opens the full-height reel feed. One look, dark by design. */
+:root {
+  color-scheme: dark;
+  --ink: #15121b;      /* room */
+  --panel: #221c2c;    /* raised surfaces */
+  --film: #0a080e;     /* film base */
+  --paper: #f3ecdd;    /* text */
+  --dim: #aaa1b6;      /* secondary text */
+  --lamp: #f5a524;     /* projector lamp, the one accent */
+  --heart: #ff5d73;    /* liked state only */
+  --line: rgba(243, 236, 221, .13);
+  --display: "Big Shoulders Display", "Noto Kufi Arabic", "Arial Narrow", Impact, sans-serif;
+  --body: "Instrument Sans", "Noto Kufi Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--ink); color: var(--paper);
+  font: 400 16px/1.5 var(--body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 4px; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- header ---------- */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) var(--gutter-r) 10px var(--gutter);
+  background: linear-gradient(var(--ink) 55%, rgba(21, 18, 27, 0));
+}
+.mark {
+  font: 800 1.75rem/1 var(--display); letter-spacing: .01em; text-decoration: none;
+  display: flex; align-items: center; gap: 9px;
+}
+.mark i {
+  width: 22px; height: 22px; border-radius: 50%; display: block;
+  border: 3px solid var(--lamp);
+  background: radial-gradient(circle, var(--lamp) 0 3px, transparent 3.5px);
+}
+.top nav { display: flex; gap: 4px; }
+.top nav a {
+  text-decoration: none; padding: 7px 12px; border-radius: 999px; color: var(--dim); font-weight: 500;
+}
+.top nav a:hover { color: var(--paper); }
+.top nav a[aria-current="page"] { color: var(--ink); background: var(--paper); }
+.search {
+  margin-left: auto; display: flex; align-items: center; gap: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+  padding: 0 14px; min-width: 0; flex: 0 1 300px;
+}
+.search svg { width: 18px; height: 18px; color: var(--dim); }
+.search input {
+  background: none; border: 0; outline: 0; padding: 9px 0; width: 100%; min-width: 0;
+}
+.search:focus-within { border-color: var(--lamp); }
+.search input::placeholder { color: var(--dim); }
+@media (max-width: 560px) { .search { flex-basis: 100%; margin-left: 0; order: 3; } }
+
+/* ---------- banner ---------- */
+.banner {
+  position: relative; isolation: isolate; overflow: hidden;
+  margin: 4px var(--gutter-r) 0 var(--gutter); border-radius: 18px;
+  min-height: clamp(340px, 58vh, 600px);
+  display: flex; align-items: flex-end;
+  background: var(--film);
+}
+.banner .bg { position: absolute; inset: 0; z-index: -2; }
+.banner .bg > * { width: 100%; height: 100%; object-fit: cover; display: block; }
+.banner::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(0deg, rgba(10, 8, 14, .94) 0%, rgba(10, 8, 14, .5) 42%, rgba(10, 8, 14, 0) 72%),
+    linear-gradient(90deg, rgba(10, 8, 14, .55), rgba(10, 8, 14, 0) 60%);
+}
+.banner .copy { padding: clamp(20px, 4vw, 44px); max-width: 720px; display: grid; gap: 12px; }
+.banner .cat { color: var(--lamp); font-weight: 600; }
+.banner h1 {
+  margin: 0; font: 800 clamp(2.6rem, 8vw, 5.5rem)/.92 var(--display);
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+.banner p { margin: 0; color: var(--paper); opacity: .86; max-width: 56ch; }
+.acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(34, 28, 44, .8); font-weight: 600;
+}
+.btn:hover { border-color: var(--paper); }
+.btn.go { background: var(--lamp); color: var(--film); border-color: var(--lamp); }
+.btn.go:hover { background: var(--paper); border-color: var(--paper); }
+.btn.go svg { fill: currentColor; stroke: none; }
+.btn[aria-pressed="true"] svg, .rail button[aria-pressed="true"] svg { fill: var(--heart); stroke: var(--heart); }
+
+/* ---------- chips ---------- */
+.chips {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  padding: 22px var(--gutter-r) 4px var(--gutter);
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; padding: 7px 15px; border-radius: 999px; background: none;
+  border: 1px solid var(--line); color: var(--dim); font-weight: 500;
+}
+.chip:hover { color: var(--paper); border-color: var(--dim); }
+.chip[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+
+/* ---------- film strips ---------- */
+.strip { margin-top: 26px; }
+.strip header {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 0 var(--gutter-r) 10px var(--gutter);
+}
+.strip h2 { margin: 0; font: 800 1.9rem/1 var(--display); letter-spacing: .01em; }
+.strip .n { color: var(--dim); font-variant-numeric: tabular-nums; font-size: .9rem; }
+.strip .step { margin-left: auto; display: flex; gap: 6px; }
+.strip .step button {
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.strip .step button:hover { border-color: var(--lamp); color: var(--lamp); }
+@media (hover: none) { .strip .step { display: none; } }
+.reel-of-film {
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+  background: var(--film);
+}
+.reel-of-film::-webkit-scrollbar { display: none; }
+.track {
+  --hole: linear-gradient(90deg, var(--ink) 0 12px, transparent 12px);
+  display: flex; gap: 6px; width: max-content; min-width: 100%;
+  padding: 22px var(--gutter-r) 22px var(--gutter);
+  background:
+    var(--hole) 4px 7px / 24px 8px repeat-x,
+    var(--hole) 4px calc(100% - 7px) / 24px 8px repeat-x;
+}
+.frame {
+  position: relative; flex: none; width: clamp(132px, 38vw, 184px); aspect-ratio: 9 / 16;
+  scroll-snap-align: start; scroll-margin-left: var(--gutter);
+  border-radius: 5px; overflow: hidden; background: var(--panel);
+  text-decoration: none; display: block; outline: 2px solid transparent; outline-offset: -2px;
+  transition: outline-color .15s;
+}
+.frame:hover, .frame:focus-visible { outline-color: var(--lamp); }
+.frame .thumb, .frame .thumb > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.frame .blank { display: grid; place-items: center; color: var(--dim); }
+.frame .blank svg { width: 34px; height: 34px; }
+.frame .cap {
+  position: absolute; inset: auto 0 0 0; padding: 34px 10px 10px;
+  background: linear-gradient(0deg, rgba(10, 8, 14, .92), rgba(10, 8, 14, 0));
+  font-weight: 600; font-size: .9rem; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.frame .len {
+  position: absolute; top: 8px; right: 8px; padding: 1px 7px; border-radius: 4px;
+  background: rgba(10, 8, 14, .78); font-size: .75rem; font-variant-numeric: tabular-nums;
+}
+.frame .liked { position: absolute; top: 8px; left: 8px; }
+.frame .liked svg { width: 16px; height: 16px; fill: var(--heart); stroke: var(--heart); }
+.results .track { flex-wrap: wrap; width: auto; gap: 6px; }
+.note {
+  margin: 48px var(--gutter-r) 0 var(--gutter); padding: 40px 24px; text-align: center;
+  border: 1px dashed var(--line); border-radius: 18px; color: var(--dim);
+}
+.note h2 { margin: 0 0 6px; font: 800 2.2rem/1 var(--display); color: var(--paper); }
+.note p { margin: 0 auto; max-width: 46ch; }
+.note .btn { margin-top: 16px; }
+footer { padding: 48px var(--gutter-r) calc(32px + env(safe-area-inset-bottom, 0px)) var(--gutter); color: var(--dim); font-size: .85rem; }
+
+/* ---------- reel feed ---------- */
+body.in-feed { overflow: hidden; }
+.feed {
+  position: fixed; inset: 0; z-index: 50; background: var(--film);
+  overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none;
+}
+.feed::-webkit-scrollbar { display: none; }
+.reel { height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; }
+.stage {
+  position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100%;
+  background: #000; overflow: hidden;
+}
+@media (min-width: 720px) and (min-height: 520px) {
+  .stage { height: calc(100dvh - 40px); border-radius: 16px; }
+}
+.stage .media, .stage .media > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.stage .media > video, .stage .media > img { object-fit: contain; }
+.stage .tap { position: absolute; inset: 0; background: none; border: 0; padding: 0; display: grid; place-items: center; }
+.stage .tap svg {
+  width: 76px; height: 76px; padding: 20px; border-radius: 50%; background: rgba(10, 8, 14, .6);
+  fill: var(--paper); stroke: none; opacity: 0; transition: opacity .15s;
+}
+.reel.paused .tap svg { opacity: 1; }
+.stage .info {
+  position: absolute; inset: auto 0 0 0; pointer-events: none;
+  padding: 70px 76px calc(22px + env(safe-area-inset-bottom, 0px)) 18px;
+  background: linear-gradient(0deg, rgba(10, 8, 14, .88), rgba(10, 8, 14, 0));
+  display: grid; gap: 4px;
+}
+.reel.embed .info { background: none; padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+.info .cat { color: var(--lamp); font-weight: 600; font-size: .9rem; }
+.info h2 { margin: 0; font: 800 1.9rem/1 var(--display); text-wrap: balance; overflow-wrap: anywhere; }
+.info p {
+  margin: 0; font-size: .92rem; opacity: .88;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.rail {
+  position: absolute; right: 12px; bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  display: grid; gap: 14px; justify-items: center;
+}
+.rail button {
+  display: grid; justify-items: center; gap: 3px; background: none; border: 0; padding: 0;
+  font-size: .72rem; font-weight: 600; text-shadow: 0 1px 3px #000;
+}
+.rail button span.ic, .feed-bar button, .feed-step button {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(34, 28, 44, .72); border: 1px solid var(--line);
+}
+.rail button:hover span.ic, .feed-bar button:hover, .feed-step button:hover { border-color: var(--lamp); }
+.bar { position: absolute; inset: auto 0 0 0; height: 3px; background: rgba(243, 236, 221, .18); }
+.bar i { display: block; height: 100%; width: 0; background: var(--lamp); }
+.reel.embed .bar { display: none; }
+.stage .fail {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; text-align: center;
+  padding: 24px; color: var(--dim); background: var(--film);
+}
+.stage .fail strong { color: var(--paper); }
+.feed-bar {
+  position: fixed; z-index: 60; inset: 0 0 auto 0; pointer-events: none;
+  display: flex; align-items: center; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) var(--gutter-r) 0 var(--gutter);
+}
+.feed-bar > * { pointer-events: auto; }
+.feed-bar .count {
+  margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; font-size: .9rem;
+  padding: 6px 12px; border-radius: 999px; background: rgba(34, 28, 44, .72); border: 1px solid var(--line);
+}
+.feed-bar .sound { width: auto; padding: 0 16px 0 12px; border-radius: 999px; display: flex; gap: 8px; font-weight: 600; font-size: .9rem; }
+.feed-step {
+  position: fixed; z-index: 60; right: max(20px, env(safe-area-inset-right, 0px)); top: 50%;
+  transform: translateY(-50%); display: grid; gap: 10px;
+}
+@media (max-width: 719px), (hover: none) { .feed-step { display: none; } }
+.toast {
+  position: fixed; z-index: 80; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); padding: 10px 18px; border-radius: 999px;
+  background: var(--paper); color: var(--ink); font-weight: 600; font-size: .9rem;
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<div id="home">
+  <header class="top">
+    <a class="mark" href="#home"><i></i>Reel Room</a>
+    <nav aria-label="Sections">
+      <a href="#home" id="nav-home">Home</a>
+      <a href="#reels" id="nav-reels">Reels</a>
+    </nav>
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off">
+    </label>
+  </header>
+  <main id="main"></main>
+  <footer>Free to watch. No account needed.</footer>
+</div>
+
+<div id="feed" class="feed" hidden tabindex="-1" aria-label="Reels"></div>
+<div id="feed-ui" hidden>
+  <div class="feed-bar">
+    <button id="back" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="sound" class="sound" aria-pressed="false"></button>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+  <div class="feed-step">
+    <button id="prev" aria-label="Previous video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button id="next" aria-label="Next video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="videos.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7h16v-7M12 15V4M8 8l4-4 4 4"/></svg>',
+    film: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/></svg>',
+    left: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+    on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    off: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/></svg>'
+  };
+
+  /* ---------- data ---------- */
+  const hash = s => { let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function normalize(v) {
+    const src = String(v.src).trim();
+    let kind = 'file', key = '';
+    const yt = src.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+    const dr = /drive\.google\.com|drive\.usercontent\.google\.com/.test(src) && src.match(/\/d\/([\w-]{10,})|[?&]id=([\w-]{10,})/);
+    if (yt) { kind = 'youtube'; key = yt[1]; }
+    else if (dr) { kind = 'drive'; key = dr[1] || dr[2]; }
+    const poster = v.poster || (kind === 'youtube' ? `https://i.ytimg.com/vi/${key}/hqdefault.jpg`
+      : kind === 'drive' ? `https://drive.google.com/thumbnail?id=${key}&sz=w600` : '');
+    return {
+      id: slug(v.id || '') || hash(src), kind, key, src, poster,
+      title: v.title || 'Untitled', category: v.category || 'More',
+      description: v.description || '', featured: !!v.featured
+    };
+  }
+  const videos = (Array.isArray(window.REELS) ? window.REELS : []).filter(v => v && v.src).map(normalize);
+  const byId = new Map(videos.map(v => [v.id, v]));
+  const categories = [...new Set(videos.map(v => v.category))];
+
+  /* ---------- state kept in this browser ---------- */
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem('reelroom.' + k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('reelroom.' + k, JSON.stringify(v)); } catch {} }
+  };
+  const liked = new Set(store.get('liked', []).filter(id => byId.has(id)));
+  const state = { cat: 'All', q: '', muted: true, list: videos, active: -1 };
+  function toggleLike(id) {
+    liked.has(id) ? liked.delete(id) : liked.add(id);
+    store.set('liked', [...liked]);
+    return liked.has(id);
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+  }
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  /* ---------- home ---------- */
+  const main = $('#main');
+  function thumb(v) {
+    if (v.poster) return `<img src="${esc(v.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+    if (v.kind === 'file') return `<video src="${esc(v.src)}#t=0.1" muted playsinline preload="metadata" tabindex="-1"></video>`;
+    return `<span class="blank">${ICON.film}</span>`;
+  }
+  const frame = v => `
+    <a class="frame" href="#v-${v.id}" data-id="${v.id}">
+      <span class="thumb">${thumb(v)}</span>
+      ${liked.has(v.id) ? `<span class="liked" aria-label="Liked">${ICON.heart}</span>` : ''}
+      <span class="len" hidden></span>
+      <span class="cap" dir="auto">${esc(v.title)}</span>
+    </a>`;
+  const strip = (name, list, cls = '') => `
+    <section class="strip ${cls}">
+      <header>
+        <h2 dir="auto">${esc(name)}</h2><span class="n">${list.length} ${list.length === 1 ? 'video' : 'videos'}</span>
+        ${cls ? '' : `<span class="step"><button data-step="-1" aria-label="Scroll ${esc(name)} back">${ICON.left}</button><button data-step="1" aria-label="Scroll ${esc(name)} forward">${ICON.right}</button></span>`}
+      </header>
+      <div class="reel-of-film"><div class="track">${list.map(frame).join('')}</div></div>
+    </section>`;
+
+  function banner(v) {
+    const bg = v.kind === 'file'
+      ? `<video src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''} muted loop playsinline ${reduced ? 'preload="metadata"' : 'autoplay'} tabindex="-1"></video>`
+      : v.poster ? `<img src="${esc(v.poster)}" alt="" referrerpolicy="no-referrer">` : '';
+    return `
+      <section class="banner" aria-label="Featured video">
+        <div class="bg">${bg}</div>
+        <div class="copy">
+          <span class="cat" dir="auto">${esc(v.category)}</span>
+          <h1 dir="auto">${esc(v.title)}</h1>
+          ${v.description ? `<p dir="auto">${esc(v.description)}</p>` : ''}
+          <div class="acts">
+            <a class="btn go" href="#v-${v.id}">${ICON.play}Play</a>
+            <button class="btn" data-like="${v.id}" aria-pressed="${liked.has(v.id)}">${ICON.heart}<span>${liked.has(v.id) ? 'Liked' : 'Like'}</span></button>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function renderHome() {
+    if (!videos.length) {
+      main.innerHTML = `<div class="note"><h2>Nothing to watch yet</h2><p>Videos show up here as soon as they are added.</p></div>`;
+      return;
+    }
+    const q = state.q.trim().toLowerCase();
+    let html = '';
+    if (q) {
+      const hits = videos.filter(v => (v.title + ' ' + v.category + ' ' + v.description).toLowerCase().includes(q));
+      state.list = hits;
+      html = hits.length
+        ? strip(`Results for “${state.q.trim()}”`, hits, 'results')
+        : `<div class="note"><h2>No videos match “${esc(state.q.trim())}”</h2><p>Try a shorter word or a category name.</p><button class="btn" data-clear>Clear search</button></div>`;
+    } else {
+      const pool = state.cat === 'All' ? videos : videos.filter(v => v.category === state.cat);
+      state.list = pool;
+      html += banner(pool.find(v => v.featured) || pool[0]);
+      if (categories.length > 1) {
+        html += `<div class="chips" role="group" aria-label="Categories">${['All', ...categories].map(c =>
+          `<button class="chip" data-cat="${esc(c)}" aria-pressed="${c === state.cat}" dir="auto">${esc(c)}</button>`).join('')}</div>`;
+      }
+      const mine = pool.filter(v => liked.has(v.id));
+      if (mine.length) html += strip('Liked', mine);
+      if (state.cat === 'All' && categories.length > 1) {
+        for (const c of categories) html += strip(c, videos.filter(v => v.category === c));
+      } else {
+        html += strip(state.cat === 'All' ? categories[0] : state.cat, pool);
+      }
+    }
+    main.innerHTML = html;
+    $$('.strip', main).forEach(s => {
+      const sc = $('.reel-of-film', s), st = $('.step', s);
+      if (st) st.hidden = sc.scrollWidth <= sc.clientWidth + 1;
+    });
+    $$('.frame video', main).forEach(vid => {
+      vid.addEventListener('loadedmetadata', () => {
+        const len = vid.closest('.frame').querySelector('.len');
+        if (isFinite(vid.duration)) { len.textContent = clock(vid.duration); len.hidden = false; }
+      });
+      const f = vid.closest('.frame');
+      f.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !reduced) vid.play().catch(() => {}); });
+      f.addEventListener('pointerleave', () => { vid.pause(); vid.currentTime = 0.1; });
+    });
+  }
+
+  main.addEventListener('click', e => {
+    const chip = e.target.closest('[data-cat]');
+    if (chip) { state.cat = chip.dataset.cat; renderHome(); $(`[data-cat="${CSS.escape(state.cat)}"]`)?.focus(); return; }
+    const like = e.target.closest('[data-like]');
+    if (like) { toggleLike(like.dataset.like); renderHome(); $(`[data-like="${like.dataset.like}"]`)?.focus(); return; }
+    const step = e.target.closest('[data-step]');
+    if (step) {
+      const sc = step.closest('.strip').querySelector('.reel-of-film');
+      sc.scrollBy({ left: step.dataset.step * sc.clientWidth * 0.8, behavior: reduced ? 'auto' : 'smooth' });
+      return;
+    }
+    if (e.target.closest('[data-clear]')) { $('#q').value = ''; state.q = ''; renderHome(); $('#q').focus(); }
+  });
+  $('#q').addEventListener('input', e => { state.q = e.target.value; renderHome(); });
+
+  /* ---------- reel feed ---------- */
+  const feed = $('#feed'), feedUi = $('#feed-ui');
+  const reelShell = v => `
+    <article class="reel paused ${v.kind === 'drive' ? 'embed' : ''}" data-id="${v.id}">
+      <div class="stage">
+        <div class="media">${v.poster ? `<img src="${esc(v.poster)}" alt="" referrerpolicy="no-referrer">` : ''}</div>
+        ${v.kind === 'drive' ? '' : `<button class="tap" aria-label="Play or pause">${ICON.play}</button>`}
+        <div class="info">
+          <span class="cat" dir="auto">${esc(v.category)}</span>
+          <h2 dir="auto">${esc(v.title)}</h2>
+          ${v.description ? `<p dir="auto">${esc(v.description)}</p>` : ''}
+        </div>
+        <div class="rail">
+          <button data-like="${v.id}" aria-pressed="${liked.has(v.id)}" aria-label="Like"><span class="ic">${ICON.heart}</span><span>${liked.has(v.id) ? 'Liked' : 'Like'}</span></button>
+          <button data-share="${v.id}" aria-label="Share"><span class="ic">${ICON.share}</span><span>Share</span></button>
+        </div>
+        <div class="bar"><i></i></div>
+      </div>
+    </article>`;
+
+  const ytSend = (frame, func, args = []) =>
+    frame.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+
+  function mount(reel, v) {
+    if (reel.player) return;
+    const box = $('.media', reel);
+    if (v.kind === 'file') {
+      const vid = document.createElement('video');
+      Object.assign(vid, { src: v.src, loop: true, playsInline: true, muted: state.muted, preload: 'auto' });
+      vid.setAttribute('playsinline', '');
+      if (v.poster) vid.poster = v.poster;
+      vid.addEventListener('timeupdate', () => {
+        if (vid.duration) $('.bar i', reel).style.width = (vid.currentTime / vid.duration * 100) + '%';
+      });
+      vid.addEventListener('playing', () => reel.classList.remove('paused'));
+      vid.addEventListener('pause', () => reel.classList.add('paused'));
+      vid.addEventListener('error', () => {
+        box.insertAdjacentHTML('afterend', `<div class="fail"><strong>This video could not be loaded</strong><span>Check the link or file name in the video list.</span></div>`);
+      });
+      box.replaceChildren(vid);
+      reel.player = { el: vid };
+    } else {
+      const fr = document.createElement('iframe');
+      fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      fr.title = v.title;
+      fr.src = v.kind === 'youtube'
+        ? `https://www.youtube.com/embed/${v.key}?enablejsapi=1&playsinline=1&controls=0&rel=0&loop=1&playlist=${v.key}&mute=1&origin=${encodeURIComponent(location.origin)}`
+        : `https://drive.google.com/file/d/${v.key}/preview`;
+      if (v.kind === 'youtube') {
+        fr.addEventListener('load', () => {
+          fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: v.id, channel: 'widget' }), '*');
+          setTimeout(() => apply(reel), 600);
+        });
+      }
+      box.append(fr);
+      reel.player = { el: fr, yt: v.kind === 'youtube' };
+    }
+  }
+  function unmount(reel, v) {
+    if (!reel.player) return;
+    if (reel.player.el.tagName === 'VIDEO') { reel.player.el.pause(); reel.player.el.removeAttribute('src'); reel.player.el.load(); }
+    reel.player = null; reel.want = false;
+    reel.classList.add('paused');
+    $('.fail', reel)?.remove();
+    $('.bar i', reel).style.width = '0';
+    $('.media', reel).innerHTML = v.poster ? `<img src="${esc(v.poster)}" alt="" referrerpolicy="no-referrer">` : '';
+  }
+  /* make the player match reel.want (true = playing) and the sound setting */
+  function apply(reel) {
+    const p = reel.player; if (!p) return;
+    if (p.yt) {
+      ytSend(p.el, state.muted ? 'mute' : 'unMute');
+      ytSend(p.el, reel.want ? 'playVideo' : 'pauseVideo');
+    } else if (p.el.tagName === 'VIDEO') {
+      p.el.muted = state.muted;
+      if (reel.want) {
+        p.el.play().catch(() => {           // browsers block sound before the first tap
+          if (!p.el.muted) { state.muted = true; p.el.muted = true; paintSound(); p.el.play().catch(() => {}); }
+        });
+      } else p.el.pause();
+    }
+  }
+  addEventListener('message', e => {
+    if (!/(^|\.)youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) return;
+    const reel = $$('.reel', feed).find(r => r.player?.el.contentWindow === e.source);
+    if (!reel) return;
+    let d; try { d = JSON.parse(e.data); } catch { return; }
+    if (d.event === 'onReady' || d.event === 'initialDelivery') apply(reel);
+    const info = d.info;
+    if (!info) return;
+    if (info.duration) reel.player.dur = info.duration;
+    if (info.currentTime != null && reel.player.dur) $('.bar i', reel).style.width = (info.currentTime / reel.player.dur * 100) + '%';
+    if (info.playerState === 1) reel.classList.remove('paused');
+    if (info.playerState === 2) reel.classList.add('paused');
+  });
+
+  function setActive(i) {
+    if (i === state.active || !state.list[i]) return;
+    state.active = i;
+    $$('.reel', feed).forEach((reel, j) => {
+      const v = state.list[j];
+      if (Math.abs(j - i) <= 1) mount(reel, v); else unmount(reel, v);
+      reel.want = j === i;
+      apply(reel);
+    });
+    $('#count').textContent = `${i + 1} / ${state.list.length}`;
+    history.replaceState(null, '', '#v-' + state.list[i].id);
+  }
+  const watcher = new IntersectionObserver(entries => {
+    for (const en of entries) if (en.isIntersecting) setActive($$('.reel', feed).indexOf(en.target));
+  }, { root: feed, threshold: 0.6 });
+
+  function paintSound() {
+    const b = $('#sound');
+    b.setAttribute('aria-pressed', String(!state.muted));
+    b.innerHTML = (state.muted ? ICON.off : ICON.on) + `<span>${state.muted ? 'Sound off' : 'Sound on'}</span>`;
+  }
+  function openFeed(id) {
+    if (!state.list.some(v => v.id === id)) state.list = videos;
+    if (!state.list.length) { location.hash = '#home'; return; }
+    const start = Math.max(0, state.list.findIndex(v => v.id === id));
+    watcher.disconnect();
+    state.active = -1;
+    feed.innerHTML = state.list.map(reelShell).join('');
+    $$('.banner video, .frame video').forEach(v => v.pause());
+    document.body.classList.add('in-feed');
+    $('#home').inert = true;
+    feed.hidden = feedUi.hidden = false;
+    paintSound();
+    const reels = $$('.reel', feed);
+    feed.scrollTop = reels[start].offsetTop;
+    setActive(start);
+    reels.forEach(r => watcher.observe(r));
+    feed.focus({ preventScroll: true });
+  }
+  function closeFeed() {
+    if (feed.hidden) return;
+    watcher.disconnect();
+    feed.innerHTML = ''; feed.hidden = feedUi.hidden = true;
+    state.active = -1;
+    document.body.classList.remove('in-feed');
+    $('#home').inert = false;
+    renderHome();
+  }
+  const go = d => {
+    const r = $$('.reel', feed)[state.active + d];
+    r?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  };
+  const current = () => $$('.reel', feed)[state.active];
+  const togglePlay = () => { const r = current(); if (r) { r.want = !r.want; if (r.player?.yt) r.classList.toggle('paused', !r.want); apply(r); } };
+  const toggleSound = () => { state.muted = !state.muted; paintSound(); const r = current(); if (r) apply(r); };
+
+  feed.addEventListener('click', e => {
+    const like = e.target.closest('[data-like]');
+    if (like) {
+      const on = toggleLike(like.dataset.like);
+      like.setAttribute('aria-pressed', String(on)); like.lastElementChild.textContent = on ? 'Liked' : 'Like';
+      return;
+    }
+    const share = e.target.closest('[data-share]');
+    if (share) {
+      const v = byId.get(share.dataset.share);
+      const url = location.href.split('#')[0] + '#v-' + v.id;
+      if (navigator.share) navigator.share({ title: v.title, url }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast(url));
+      else toast(url);
+      return;
+    }
+    if (e.target.closest('.tap')) togglePlay();
+  });
+  $('#back').addEventListener('click', () => { location.hash = '#home'; });
+  $('#sound').addEventListener('click', toggleSound);
+  $('#prev').addEventListener('click', () => go(-1));
+  $('#next').addEventListener('click', () => go(1));
+  addEventListener('keydown', e => {
+    if (feed.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'arrowdown' || k === 'j') { e.preventDefault(); go(1); }
+    else if (k === 'arrowup' || k === 'k') { e.preventDefault(); go(-1); }
+    else if (k === 'escape') location.hash = '#home';
+    else if (k === 'm') toggleSound();
+    else if (k === 'l') current()?.querySelector('[data-like]').click();
+    else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); togglePlay(); }
+  });
+
+  /* ---------- views ---------- */
+  function route() {
+    const h = location.hash.slice(1);
+    const onReels = h === 'reels' || h.startsWith('v-');
+    $('#nav-home').toggleAttribute('aria-current', !onReels);
+    $('#nav-reels').toggleAttribute('aria-current', onReels);
+    if (onReels) $('#nav-reels').setAttribute('aria-current', 'page'); else $('#nav-home').setAttribute('aria-current', 'page');
+    if (onReels && videos.length) {
+      if (h === 'reels') state.list = videos;
+      openFeed(h === 'reels' ? videos[0].id : h.slice(2));
+    } else closeFeed();
+  }
+  addEventListener('hashchange', route);
+  renderHome();
+  route();
+})();
+</script>
+</body>
+</html>
