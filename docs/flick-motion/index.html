@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flick Motion — ريلز</title>
+<meta name="theme-color" content="#060a1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+/* Flick Motion: a reels page where the home screen is a moving wall of reels.
+   All motion is GSAP: a short cinematic opener, drifting columns you can drag,
+   a sideways whip between categories, and a card that grows into the player.
+   Videos come from ../reels/videos.js (the same list the other reels pages use). */
+:root { --bg: #060a1c; --ink: #f4f6ff; --dim: #a4abc9; --coral: #ff3d6e; --orange: #ff8a3d; --line: rgba(255, 255, 255, .14); --gap: 14px; --r: 0px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+body { font-family: "Rubik", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* light that changes with the category */
+.mood { position: fixed; inset: -15%; opacity: 0; pointer-events: none; will-change: opacity, transform; }
+#grain { position: fixed; inset: 0; opacity: .14; mix-blend-mode: overlay; pointer-events: none; z-index: 3;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"); }
+
+/* the wall */
+#cam { position: fixed; inset: 0; will-change: transform; }
+#world { position: absolute; inset: 0; direction: ltr; display: flex; justify-content: center; gap: var(--gap); padding: 0 var(--gap); touch-action: none; cursor: grab; will-change: transform, filter; }
+#world.drag { cursor: grabbing; }
+.col { flex: 1; min-width: 0; max-width: min(340px, 62vw); will-change: transform; }
+.card { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; margin-bottom: var(--gap); border-radius: clamp(14px, 2vw, 26px); overflow: hidden;
+  background: #101840; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); text-align: start; will-change: transform; }
+.card .g, .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card img { opacity: 0; transition: opacity .4s; } .card img.ok { opacity: 1; }
+.card .fade { position: absolute; inset: 45% 0 0 0; background: linear-gradient(transparent, rgba(4, 6, 18, .92)); }
+.card b { position: absolute; inset: auto 12px 12px 12px; font-weight: 600; font-size: clamp(.78rem, 1.15vw, 1.05rem); line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card .ok-mark { position: absolute; top: 10px; inset-inline-end: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--coral); display: none; }
+.card.mine .ok-mark { display: block; }
+.card .ok-mark::after { content: ""; position: absolute; left: 8px; top: 6px; width: 7px; height: 11px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(40deg); }
+#shade { position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(rgba(6, 10, 28, .92), transparent 22%, transparent 78%, rgba(6, 10, 28, .9)); }
+#word { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; opacity: 0;
+  font-weight: 800; font-size: clamp(4rem, 19vw, 17rem); white-space: nowrap; text-shadow: 0 0 80px rgba(0, 0, 0, .6); will-change: transform, opacity, filter; }
+#empty { position: fixed; inset: 0; z-index: 2; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; }
+#empty h2 { margin: 0; font-size: 1.6rem; } #empty p { margin: 0; color: var(--dim); }
+
+/* chrome */
+header { position: fixed; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 14px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px)); }
+.logo { direction: ltr; display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.7rem; letter-spacing: -.02em; }
+.logo i { width: 15px; height: 15px; border-radius: 50%; background: linear-gradient(135deg, var(--coral), var(--orange)); box-shadow: 0 0 22px var(--coral); }
+.spacer { flex: 1; }
+.round { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(10, 16, 44, .7); border: 1px solid var(--line); backdrop-filter: blur(14px); }
+.round svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#find { height: 46px; width: min(260px, 46vw); border-radius: 23px; border: 1px solid var(--line); background: rgba(10, 16, 44, .8); color: var(--ink); font: inherit; padding: 0 18px; backdrop-filter: blur(14px); }
+#find::placeholder { color: var(--dim); }
+nav { position: fixed; z-index: 5; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+#tabs { position: relative; pointer-events: auto; display: flex; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 6px; border-radius: 40px;
+  background: rgba(10, 16, 44, .78); border: 1px solid var(--line); backdrop-filter: blur(18px); }
+#tabs::-webkit-scrollbar { display: none; }
+#tabs button { position: relative; z-index: 1; flex: none; height: 44px; padding: 0 20px; border-radius: 22px; font-weight: 500; color: var(--dim); white-space: nowrap; }
+#tabs button[aria-pressed="true"] { color: #0b1230; font-weight: 700; }
+#ind { position: absolute; z-index: 0; top: 6px; left: 0; height: 44px; width: 0; border-radius: 22px; background: #fff; will-change: transform, width; }
+
+/* player */
+#player { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; }
+#back { position: absolute; inset: 0; background: rgba(3, 5, 16, .9); backdrop-filter: blur(22px); }
+#frame { position: relative; height: min(100dvh - 28px, 1200px); aspect-ratio: 9 / 16; max-width: calc(100vw - 16px); border-radius: 28px; overflow: hidden; background: #000;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, .8), 0 0 140px var(--glow, rgba(255, 61, 110, .35)); will-change: transform, opacity, filter; }
+@media (max-aspect-ratio: 9/16) { #frame { height: auto; width: calc(100vw - 16px); } }
+#frame iframe, #frame video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+#catch { position: absolute; inset: 0; }
+#info { position: absolute; inset: auto 0 0 0; padding: 60px 18px 18px; background: linear-gradient(transparent, rgba(3, 5, 16, .92)); pointer-events: none; }
+#info span { display: inline-block; padding: 4px 12px; border-radius: 14px; font-size: .8rem; font-weight: 600; background: linear-gradient(135deg, var(--coral), var(--orange)); }
+#info h2 { margin: 8px 0 0; font-size: clamp(1.05rem, 2.6vh, 1.5rem); line-height: 1.35; font-weight: 600; padding-left: 64px; }
+#side { position: absolute; left: 10px; bottom: 18px; display: grid; gap: 12px; }
+#side .round { background: rgba(3, 5, 16, .55); }
+#like[aria-pressed="true"] { background: var(--coral); border-color: transparent; } #like[aria-pressed="true"] svg { fill: #fff; }
+#top { position: absolute; z-index: 2; top: calc(14px + env(safe-area-inset-top, 0px)); left: 14px; right: 14px; display: flex; gap: 10px; align-items: center; pointer-events: none; }
+#top > * { pointer-events: auto; }
+#count { direction: ltr; height: 46px; padding: 0 16px; border-radius: 23px; display: grid; place-items: center; font-weight: 600; background: rgba(10, 16, 44, .7); border: 1px solid var(--line); }
+#steps { position: absolute; z-index: 2; inset-inline-start: 18px; top: 50%; transform: translateY(-50%); display: grid; gap: 12px; }
+@media (max-width: 700px) { #steps { display: none; } }
+#burst { position: absolute; left: 50%; top: 45%; width: 0; height: 0; pointer-events: none; }
+#burst svg { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; opacity: 0; }
+#burst svg.bit { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+#toast { position: fixed; z-index: 20; left: 50%; bottom: 96px; transform: translateX(-50%); padding: 12px 20px; border-radius: 22px; background: #fff; color: #0b1230; font-weight: 600; }
+
+/* opener: a dark sheet with a hole that opens from the play button */
+#op { position: fixed; inset: 0; z-index: 30; background: var(--bg); cursor: pointer;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 1px)); mask-image: radial-gradient(circle at 50% 50%, transparent var(--r), #000 calc(var(--r) + 1px)); }
+#opUI { position: fixed; inset: 0; z-index: 31; pointer-events: none; display: grid; place-items: center; }
+#dot { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--coral), var(--orange)); box-shadow: 0 0 60px rgba(255, 61, 110, .7); }
+#dot::after { content: ""; position: absolute; left: 22px; top: 16px; border-left: 19px solid #fff; border-top: 12px solid transparent; border-bottom: 12px solid transparent; opacity: var(--tri, 0); }
+#ring { position: absolute; width: 0; height: 0; border-radius: 50%; border: 0 solid var(--coral); box-shadow: 0 0 80px rgba(255, 61, 110, .6); opacity: 0; }
+#claim { position: absolute; text-align: center; opacity: 0; text-shadow: 0 6px 50px rgba(0, 0, 0, .8); }
+#claim::before { content: ""; position: absolute; z-index: -1; inset: -40% -45%; background: radial-gradient(closest-side, rgba(4, 6, 18, .86), rgba(4, 6, 18, .6) 55%, transparent); }
+#claim strong { display: block; font-weight: 800; font-size: clamp(5rem, 26vmin, 16rem); line-height: .95; }
+#claim span { display: block; font-weight: 500; font-size: clamp(1.4rem, 5.4vmin, 3.2rem); } #claim em { font-style: normal; color: var(--coral); }
+#skip { position: fixed; z-index: 32; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); color: var(--dim); font-size: .9rem; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="mb" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur id="mbn" stdDeviation="0 0"/></filter></svg>
+<div id="moods"></div>
+
+<main id="home">
+  <div id="cam"><div id="world" aria-label="جدار الريلز"></div></div>
+  <div id="word" aria-hidden="true"></div>
+  <div id="shade"></div>
+  <div id="empty" hidden></div>
+  <header>
+    <button class="round" id="lucky" aria-label="فاجئني بفيديو"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+    <input id="find" type="search" placeholder="ابحث في الريلز" aria-label="ابحث في الريلز">
+    <span class="spacer"></span>
+    <div class="logo"><i></i>flick</div>
+  </header>
+  <nav aria-label="الأقسام"><div id="tabs"><div id="ind"></div></div></nav>
+</main>
+
+<div id="player" hidden role="dialog" aria-modal="true" aria-label="مشغّل الريلز">
+  <div id="back"></div>
+  <div id="top">
+    <button class="round" id="close" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="round" id="sound" aria-label="تشغيل الصوت" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M17 9l4 6M21 9l-4 6"/></svg></button>
+    <span class="spacer"></span>
+    <div id="count"></div>
+  </div>
+  <div id="steps">
+    <button class="round" id="prev" aria-label="الفيديو السابق"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button class="round" id="next" aria-label="الفيديو التالي"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
+  <div id="frame">
+    <div id="media"></div>
+    <div id="catch"></div>
+    <div id="info"><span id="cat"></span><h2 id="ttl" dir="auto"></h2></div>
+    <div id="side">
+      <button class="round" id="like" aria-label="أضف إلى قائمتي" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20S4 14.5 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.500-8 11-8 11z"/></svg></button>
+      <button class="round" id="share" aria-label="مشاركة"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg></button>
+    </div>
+    <div id="burst"></div>
+  </div>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<div id="op" hidden></div>
+<div id="opUI" hidden><div id="ring"></div><div id="dot"></div><div id="claim"><strong id="n">٠</strong><span>ريل <em>بلا</em> تسجيل دخول</span></div></div>
+<button id="skip" hidden>تخطَّ</button>
+
+<script src="../reels/videos.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const AR = '٠١٢٣٤٥٦٧٨٩', toAr = n => String(n).replace(/\d/g, d => AR[d]);
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+  /* ---------- data ---------- */
+  const ytId = u => (String(u).match(/(?:shorts\/|youtu\.be\/|[?&]v=|embed\/)([\w-]{11})/) || [])[1];
+  const videos = (window.REELS || []).filter(v => v && v.src).map((v, i) => {
+    const yt = ytId(v.src);
+    return { id: yt || 'v' + i, yt, src: v.src, title: v.title || 'بدون عنوان', category: v.category || 'أخرى', poster: v.poster || '' };
+  });
+  const byId = new Map(videos.map(v => [v.id, v]));
+  const categories = [...new Set(videos.map(v => v.category))];
+  const NAMES = { 'Cartoons': 'كرتون', 'Scary stories': 'قصص رعب', All: 'الكل', Mine: 'قائمتي' };
+  const label = c => NAMES[c] || c;
+  const liked = new Set(store.get('flick.liked', []));
+
+  /* a light pair per category; unknown categories get one from their name */
+  const KNOWN = { All: ['#ff3d6e', '#ff8a3d'], Mine: ['#ff3d6e', '#7c4dff'], 'مهارات Claude': ['#7c4dff', '#3d8eff'], 'Cartoons': ['#ffc21a', '#1ad6be'], 'Scary stories': ['#d6142e', '#780a3c'] };
+  const pair = c => { if (KNOWN[c]) return KNOWN[c]; let h = 0; for (const ch of c) h = (h * 31 + ch.charCodeAt(0)) % 360; return [`hsl(${h} 85% 55%)`, `hsl(${(h + 60) % 360} 80% 45%)`]; };
+  const moodKeys = ['All', ...categories, 'Mine'];
+  $('#moods').innerHTML = moodKeys.map(k => { const [a, b] = pair(k);
+    return `<div class="mood" style="background:radial-gradient(60vmax 60vmax at 80% 10%, ${a}, transparent 70%),radial-gradient(60vmax 60vmax at 12% 90%, ${b}, transparent 70%)"></div>`; }).join('');
+  const moods = [...document.querySelectorAll('.mood')];
+  const light = (k, d = .6) => moods.forEach((m, i) => gsap.to(m, { opacity: moodKeys[i] === k ? .5 : 0, duration: calm ? 0 : d, ease: 'sine.inOut' }));
+
+  /* ---------- the wall ---------- */
+  const world = $('#world'), cam = $('#cam'), word = $('#word'), mbn = $('#mbn'), empty = $('#empty');
+  const state = { cat: 'All', q: '', list: videos, flow: 0, vel: 0, drift: calm ? 0 : 26, mb: 0 };
+  let cols = [];
+  const cardHTML = (v, hide) => {
+    const [a, b] = pair(v.category), img = v.poster || (v.yt ? `https://i.ytimg.com/vi/${v.yt}/oar2.jpg` : '');
+    return `<button class="card${liked.has(v.id) ? ' mine' : ''}" data-id="${v.id}"${hide ? ' tabindex="-1" aria-hidden="true"' : ''}>
+      <span class="g" style="background:linear-gradient(160deg,${a},${b} 55%,#0b1230)"></span>
+      ${img ? `<img loading="lazy" alt="" src="${esc(img)}" data-yt="${v.yt || ''}">` : ''}<span class="fade"></span><span class="ok-mark"></span><b dir="auto">${esc(v.title)}</b></button>`;
+  };
+  function build() {
+    const list = state.list, n = Math.max(1, Math.min(innerWidth < 560 ? 2 : innerWidth < 900 ? 3 : innerWidth < 1400 ? 4 : 5, list.length || 1));
+    empty.hidden = !!list.length;
+    if (!list.length) {
+      world.innerHTML = ''; cols = [];
+      empty.innerHTML = state.q ? `<h2>لا نتائج لـ «${esc(state.q)}»</h2><p>جرّب كلمة أقصر أو اسم قسم.</p>` : state.cat === 'Mine' ? '<h2>قائمتك فارغة</h2><p>انقر مرتين على أي ريل لحفظه هنا.</p>' : '<h2>لا يوجد ما تشاهده بعد</h2><p>تظهر الفيديوهات هنا فور إضافتها.</p>';
+      return;
+    }
+    const groups = Array.from({ length: n }, () => []);
+    list.forEach((v, i) => groups[i % n].push(v));
+    world.innerHTML = groups.map(() => '<div class="col"></div>').join('');
+    const gap = parseFloat(getComputedStyle(world).gap) || 14, w = world.firstElementChild.getBoundingClientRect().width, step = w * 16 / 9 + gap;
+    cols = [...world.children].map((el, c) => {
+      let items = groups[c].slice();
+      while (items.length * step < innerHeight + step) items = items.concat(groups[c]);   /* enough to loop */
+      el.innerHTML = items.map(v => cardHTML(v)).join('') + items.map(v => cardHTML(v, true)).join('');
+      return { el, span: items.length * step, dir: c % 2 ? -1 : 1, sp: c % 2 ? .7 : 1, seed: c * step * .37 };
+    });
+    place();
+  }
+  function place() {
+    for (const c of cols) {
+      const off = ((state.flow * c.sp + c.seed) % c.span + c.span) % c.span;
+      c.el.style.transform = `translate3d(0,${c.dir > 0 ? -off : off - c.span}px,0)`;
+    }
+  }
+  /* thumbnails: tall art first, then the standard one; YouTube answers a missing image with a 120px placeholder */
+  world.addEventListener('load', e => { const im = e.target; if (im.tagName !== 'IMG') return;
+    if (im.dataset.yt && im.naturalWidth <= 120 && !im.dataset.alt) { im.dataset.alt = 1; im.src = `https://i.ytimg.com/vi/${im.dataset.yt}/hqdefault.jpg`; } else im.classList.add('ok'); }, true);
+  world.addEventListener('error', e => { const im = e.target; if (im.tagName !== 'IMG') return;
+    if (im.dataset.yt && !im.dataset.alt) { im.dataset.alt = 1; im.src = `https://i.ytimg.com/vi/${im.dataset.yt}/hqdefault.jpg`; } else im.remove(); }, true);
+
+  /* the wall drifts on its own and takes a push from wheel, drag or keys */
+  let hold = false;
+  gsap.ticker.add((t, dt) => {
+    if (!$('#player').hidden) return;
+    const s = Math.min(dt, 50) / 1000;
+    state.flow += ((hold ? 0 : state.drift) + state.vel) * s;
+    state.vel *= Math.pow(.04, s);
+    if (state.mb > .5) { mbn.setAttribute('stdDeviation', state.mb.toFixed(1) + ' 0'); world.style.filter = 'url(#mb)'; } else if (world.style.filter) world.style.filter = '';
+    place();
+    moods.forEach((m, i) => { m.style.transform = calm ? '' : `translate3d(${Math.sin(t * .4 + i * 1.7) * 3}vw,${Math.cos(t * .3 + i * 2.1) * 4}vh,0)`; });
+  });
+  addEventListener('wheel', e => { if (!$('#player').hidden) return; state.vel += e.deltaY * 6; }, { passive: true });
+  let drag = null, moved = 0;
+  world.addEventListener('pointerdown', e => { drag = { y: e.clientY, t: performance.now() }; moved = 0; state.vel = 0; });
+  addEventListener('pointermove', e => { if (!drag) return; const dy = drag.y - e.clientY; moved += Math.abs(dy);
+    if (moved > 8) world.classList.add('drag');
+    const now = performance.now(), dt = Math.max(8, now - drag.t); state.flow += dy; state.vel = dy / dt * 1000 * .6; drag.y = e.clientY; drag.t = now; });
+  const drop = () => { drag = null; world.classList.remove('drag'); };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+  world.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('.card')) hold = true; });
+  world.addEventListener('pointerout', e => { if (e.target.closest('.card')) hold = false; });
+  if (!calm && matchMedia('(hover: hover)').matches) {
+    world.addEventListener('pointerover', e => { const c = e.target.closest('.card'); if (c) gsap.to(c, { scale: 1.05, rotation: (c.offsetLeft % 3 - 1) * 1.2, duration: .35, ease: 'back.out(2)', overwrite: true }); });
+    world.addEventListener('pointerout', e => { const c = e.target.closest('.card'); if (c) gsap.to(c, { scale: 1, rotation: 0, duration: .4, ease: 'power2.out', overwrite: true }); });
+  }
+  world.addEventListener('click', e => { const c = e.target.closest('.card'); if (!c || moved > 8) return; open(c.dataset.id, c); });
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { build(); moveInd(); }, 150); });
+
+  /* ---------- categories: a sideways whip, new light, the name thrown across the wall ---------- */
+  const tabs = $('#tabs'), ind = $('#ind');
+  function drawTabs() {
+    const keys = ['All', ...categories, ...(liked.size ? ['Mine'] : [])];
+    if (state.cat === 'Mine' && !liked.size) state.cat = 'All';
+    tabs.querySelectorAll('button').forEach(b => b.remove());
+    tabs.insertAdjacentHTML('beforeend', keys.map(k => `<button data-cat="${esc(k)}" aria-pressed="${k === state.cat}">${esc(label(k))}</button>`).join(''));
+    moveInd(true);
+  }
+  function moveInd(now) { const b = tabs.querySelector('[aria-pressed="true"]'); if (!b) return;
+    gsap.to(ind, { x: b.offsetLeft, width: b.offsetWidth, duration: now === true || calm ? 0 : .5, ease: 'back.out(1.6)' }); }
+  const filter = () => {
+    const base = state.cat === 'All' ? videos : state.cat === 'Mine' ? videos.filter(v => liked.has(v.id)) : videos.filter(v => v.category === state.cat);
+    const q = state.q.trim().toLowerCase();
+    state.list = q ? base.filter(v => (v.title + ' ' + v.category + ' ' + label(v.category)).toLowerCase().includes(q)) : base;
+  };
+  let whipping = null;
+  function go(cat) {
+    if (cat === state.cat) return;
+    const keys = [...tabs.querySelectorAll('button')].map(b => b.dataset.cat), dir = keys.indexOf(cat) > keys.indexOf(state.cat) ? 1 : -1;
+    state.cat = cat; tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat)); moveInd(); light(cat);
+    if (whipping) whipping.kill();
+    if (calm) { filter(); build(); return; }
+    const far = innerWidth * 1.15 * dir;
+    word.textContent = label(cat);
+    whipping = gsap.timeline()
+      .to(world, { x: far, duration: .3, ease: 'power3.in' }, 0)
+      .to(state, { mb: 46, duration: .3, ease: 'power2.in' }, 0)
+      .to(cam, { rotation: 3 * dir, scale: 1.08, duration: .3, ease: 'power2.in' }, 0)
+      .add(() => { filter(); build(); }, .3)
+      .set(world, { x: -far }, .3)
+      .to(world, { x: 0, duration: .55, ease: 'power4.out' }, .31)
+      .to(state, { mb: 0, duration: .4, ease: 'power2.out' }, .31)
+      .to(cam, { rotation: 0, scale: 1, duration: .7, ease: 'back.out(1.7)' }, .31)
+      .fromTo(word, { opacity: 0, scale: 2.2, x: -far * .2, filter: 'blur(20px)' }, { opacity: 1, scale: 1, x: 0, filter: 'blur(0px)', duration: .5, ease: 'power4.out' }, .3)
+      .to(word, { opacity: 0, scale: .85, filter: 'blur(14px)', duration: .45, ease: 'power2.in' }, 1.05);
+  }
+  tabs.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) go(b.dataset.cat); });
+  let qt; $('#find').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value; filter(); build();
+    if (!calm) gsap.fromTo('.card', { scale: .8, opacity: 0 }, { scale: 1, opacity: 1, duration: .4, ease: 'back.out(1.6)', stagger: { amount: .3, from: 'random' }, clearProps: 'opacity' }); }, 180); });
+  $('#lucky').addEventListener('click', () => { const l = state.list.length ? state.list : videos; if (l.length) open(l[Math.floor(Math.random() * l.length)].id); });
+
+  /* ---------- player ---------- */
+  const player = $('#player'), frame = $('#frame'), media = $('#media'), back = $('#back');
+  let at = -1, queue = [], sound = false, lastFocus = null;
+  const post = (f, a = []) => { const fr = media.querySelector('iframe'); if (fr) fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a }), '*'); };
+  function mount(v) {
+    if (v.yt) {
+      const o = location.protocol.startsWith('http') ? '&origin=' + encodeURIComponent(location.origin) : '';
+      media.innerHTML = `<iframe title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture" src="https://www.youtube.com/embed/${v.yt}?autoplay=1&mute=${sound ? 0 : 1}&controls=0&playsinline=1&rel=0&modestbranding=1&enablejsapi=1${o}"></iframe>`;
+      media.firstChild.addEventListener('load', e => e.target.contentWindow.postMessage('{"event":"listening","id":1,"channel":"widget"}', '*'));
+    } else {
+      media.innerHTML = `<video src="${esc(v.src)}" autoplay playsinline ${sound ? '' : 'muted'}></video>`;
+      media.firstChild.addEventListener('ended', () => step(1));
+    }
+  }
+  addEventListener('message', e => { if (player.hidden || !/youtube\.com$/.test(new URL(e.origin || 'http://x').hostname)) return;
+    let d; try { d = JSON.parse(e.data); } catch { return; }
+    if (d.event === 'infoDelivery' && d.info && d.info.playerState === 0) step(1); });
+  function fill(v) {
+    const [a] = pair(v.category); frame.style.setProperty('--glow', a);
+    $('#cat').textContent = label(v.category); $('#ttl').textContent = v.title;
+    $('#count').textContent = `${at + 1} / ${queue.length}`;
+    $('#like').setAttribute('aria-pressed', liked.has(v.id));
+    if (location.hash !== '#v-' + v.id) history.replaceState(null, '', '#v-' + v.id);
+  }
+  function open(id, from) {
+    const v = byId.get(id); if (!v) return;
+    queue = state.list.includes(v) ? state.list : videos; at = queue.indexOf(v);
+    lastFocus = document.activeElement; player.hidden = false; $('#home').inert = true;
+    fill(v); mount(v);
+    if (!calm) {
+      const F = frame.getBoundingClientRect(), C = from ? from.getBoundingClientRect() : null;
+      gsap.fromTo(back, { opacity: 0 }, { opacity: 1, duration: .45 });
+      gsap.fromTo(frame, C ? { x: C.left + C.width / 2 - (F.left + F.width / 2), y: C.top + C.height / 2 - (F.top + F.height / 2), scale: C.width / F.width, rotation: -4 }
+        : { y: innerHeight * .4, scale: .6, opacity: 0 }, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, duration: .65, ease: 'power4.out' });
+      gsap.fromTo('#top > *, #steps > *, #side > *', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .4, stagger: .04, delay: .3, ease: 'back.out(2)' });
+      gsap.to(cam, { scale: .9, duration: .6, ease: 'power3.out' });
+    }
+    $('#close').focus({ preventScroll: true });
+  }
+  function close() {
+    if (player.hidden) return;
+    const done = () => { player.hidden = true; media.innerHTML = ''; $('#home').inert = false; gsap.set(frame, { clearProps: 'all' });
+      history.replaceState(null, '', location.pathname + location.search); drawTabs(); if (state.cat === 'Mine') { filter(); build(); } if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true }); };
+    if (calm) return done();
+    gsap.to(back, { opacity: 0, duration: .35 });
+    gsap.to(frame, { scale: .7, y: innerHeight * .25, opacity: 0, filter: 'blur(10px)', duration: .35, ease: 'power3.in', onComplete: done });
+    gsap.to(cam, { scale: 1, duration: .7, ease: 'back.out(1.5)' });
+  }
+  let busy = false;
+  function step(d) {
+    if (busy || queue.length < 2) return;
+    at = (at + d + queue.length) % queue.length; const v = queue[at];
+    if (calm) { fill(v); mount(v); return; }
+    busy = true;
+    gsap.timeline({ onComplete: () => { busy = false; } })
+      .to(frame, { y: -d * innerHeight * .7, rotation: -d * 5, scale: .8, filter: 'blur(12px)', duration: .28, ease: 'power3.in' })
+      .add(() => { fill(v); mount(v); })
+      .fromTo(frame, { y: d * innerHeight * .7, rotation: d * 5, scale: .8, filter: 'blur(12px)' }, { y: 0, rotation: 0, scale: 1, filter: 'blur(0px)', duration: .5, ease: 'power4.out' });
+  }
+  /* heart burst */
+  const HEART = 'M50 88C20 66 6 50 6 32 6 18 17 8 30 8c8 0 15 4 20 11C55 12 62 8 70 8c13 0 24 10 24 24 0 18-14 34-44 56z';
+  $('#burst').innerHTML = `<svg id="big" viewBox="0 0 100 100"><path fill="#ff3d6e" d="${HEART}"/></svg>` + Array.from({ length: 10 }, (_, i) => `<svg class="bit" viewBox="0 0 100 100"><path fill="${i % 2 ? '#ff8a3d' : '#ff3d6e'}" d="${HEART}"/></svg>`).join('');
+  function burst() { if (calm) return;
+    gsap.timeline().fromTo('#big', { opacity: 1, scale: 0, rotation: -24 }, { scale: 1.2, rotation: 0, duration: .3, ease: 'back.out(3)' }).to('#big', { scale: .5, y: -80, opacity: 0, duration: .4, ease: 'power2.in' }, '+=.25').set('#big', { y: 0 });
+    document.querySelectorAll('#burst .bit').forEach((b, i) => { const a = i / 10 * Math.PI * 2 + .3, R = 150 + (i % 3) * 50;
+      gsap.fromTo(b, { opacity: 1, x: 0, y: 0, scale: .4 }, { opacity: 0, x: Math.cos(a) * R, y: Math.sin(a) * R, scale: 1.3, duration: .7, ease: 'power3.out' }); });
+  }
+  function like(force) {
+    const v = queue[at]; if (!v) return;
+    const on = force === true ? true : !liked.has(v.id);
+    on ? liked.add(v.id) : liked.delete(v.id); store.set('flick.liked', [...liked]);
+    $('#like').setAttribute('aria-pressed', on);
+    document.querySelectorAll(`.card[data-id="${v.id}"]`).forEach(c => c.classList.toggle('mine', on));
+    if (on) { burst(); if (!calm) gsap.fromTo('#like', { scale: .6 }, { scale: 1, duration: .5, ease: 'elastic.out(1.2,.4)' }); }
+  }
+  const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2400);
+    if (!calm) gsap.fromTo(t, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .35, ease: 'back.out(2)' }); };
+  async function share() { const v = queue[at], url = location.href;
+    try { if (navigator.share) await navigator.share({ title: v.title, url }); else { await navigator.clipboard.writeText(url); toast('نُسخ الرابط'); } } catch {} }
+  function setSound(on) { sound = on; $('#sound').setAttribute('aria-pressed', on); $('#sound').setAttribute('aria-label', on ? 'كتم الصوت' : 'تشغيل الصوت'); $('#wave').setAttribute('d', on ? 'M17 9a4 4 0 0 1 0 6M19.500 6.500a8 8 0 0 1 0 11' : 'M17 9l4 6M21 9l-4 6');
+    post(on ? 'unMute' : 'mute'); const vid = media.querySelector('video'); if (vid) vid.muted = !on; }
+  let paused = false, tapT = 0, tapTimer;
+  const togglePlay = () => { paused = !paused; post(paused ? 'pauseVideo' : 'playVideo'); const vid = media.querySelector('video'); if (vid) paused ? vid.pause() : vid.play(); };
+  $('#catch').addEventListener('click', () => { const now = performance.now();
+    if (now - tapT < 320) { clearTimeout(tapTimer); tapT = 0; like(true); } else { tapT = now; tapTimer = setTimeout(togglePlay, 330); } });
+  let sw = null; frame.addEventListener('pointerdown', e => { sw = e.clientY; });
+  frame.addEventListener('pointerup', e => { if (sw === null) return; const dy = e.clientY - sw; sw = null; if (Math.abs(dy) > 70) { clearTimeout(tapTimer); tapT = 0; step(dy < 0 ? 1 : -1); } });
+  player.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > 30) step(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+  $('#close').addEventListener('click', close); back.addEventListener('click', close);
+  $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
+  $('#like').addEventListener('click', () => like()); $('#share').addEventListener('click', share); $('#sound').addEventListener('click', () => setSound(!sound));
+  addEventListener('keydown', e => {
+    if (!$('#op').hidden) { endIntro(); return; }
+    const k = e.key.toLowerCase();
+    if (player.hidden) { if (e.target.id === 'find') return; if (k === 'arrowdown') state.vel += 900; else if (k === 'arrowup') state.vel -= 900; return; }
+    if (k === 'escape' || k === 'backspace') { e.preventDefault(); close(); }
+    else if (k === 'arrowdown' || k === 'j') { e.preventDefault(); step(1); }
+    else if (k === 'arrowup' || k === 'k') { e.preventDefault(); step(-1); }
+    else if (k === 'm') setSound(!sound);
+    else if (k === 'l') like();
+    else if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); togglePlay(); }
+  });
+
+  /* ---------- opener: a dot becomes a play button, the camera goes through it ---------- */
+  const op = $('#op'), opUI = $('#opUI'), skip = $('#skip');
+  let intro = null;
+  function endIntro() { if (!intro) return; intro.progress(1); }
+  function playIntro() {
+    op.hidden = opUI.hidden = skip.hidden = false;
+    const far = Math.hypot(innerWidth, innerHeight) / 2 + 40, cnt = { n: 0 }, dot = $('#dot'), ring = $('#ring'), R = { r: 0 };
+    const chrome = ['header > *', '#tabs'];
+    gsap.set(chrome, { opacity: 0, y: i => (i < 4 ? -40 : 60) });
+    gsap.set(cam, { scale: 1.45, rotation: -8 });
+    const drift0 = state.drift; state.drift = 420;
+    const hole = () => { op.style.setProperty('--r', R.r + 'px'); ring.style.width = ring.style.height = R.r * 2 + 'px'; ring.style.borderWidth = Math.max(3, 16 - R.r / 40) + 'px'; };
+    intro = gsap.timeline({ onComplete: () => { op.hidden = opUI.hidden = skip.hidden = true; state.drift = drift0; intro = null; try { sessionStorage.setItem('flick.motion.intro', 1); } catch {} } })
+      .to(dot, { scale: 1.3, duration: .3, ease: 'sine.inOut', yoyo: true, repeat: 3 }, .2)
+      .to(dot, { scale: 2.6, duration: .5, ease: 'back.out(2.2)' }, 1.4)
+      .to(dot, { '--tri': 1, duration: .25 }, 1.5)
+      .to(dot, { scale: 2.2, duration: .12, ease: 'power2.in' }, 2.0)
+      .to(dot, { scale: 5, opacity: 0, duration: .4, ease: 'power2.out' }, 2.12)
+      .set(ring, { opacity: 1 }, 2.1)
+      .fromTo(R, { r: 60 }, { r: far, duration: 1.0, ease: 'power3.in', onUpdate: hole }, 2.1)
+      .to(ring, { opacity: 0, duration: .25 }, 2.9)
+      .to(cam, { scale: 1, rotation: 0, duration: 2.2, ease: 'power3.out' }, 2.2)
+      .to(state, { drift: drift0, duration: 2.4, ease: 'power2.out' }, 2.3)
+      .fromTo('#claim', { opacity: 0, y: 120, scale: .8, filter: 'blur(18px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .6, ease: 'power4.out' }, 3.0)
+      .to(cnt, { n: videos.length, duration: 1.0, ease: 'power2.out', onUpdate: () => { $('#n').textContent = toAr(Math.round(cnt.n)); } }, 3.0)
+      .to('#claim', { opacity: 0, y: -100, scale: 1.1, filter: 'blur(14px)', duration: .45, ease: 'power2.in' }, 4.6)
+      .to(chrome, { opacity: 1, y: 0, duration: .6, ease: 'back.out(1.6)', stagger: .07 }, 4.75)
+      .to(skip, { opacity: 0, duration: .3 }, 4.4);
+  }
+  op.addEventListener('click', endIntro); skip.addEventListener('click', endIntro);
+
+  /* ---------- start ---------- */
+  drawTabs(); filter(); build(); light('All', 0);
+  document.fonts.ready.then(() => moveInd(true));
+  const want = (location.hash.match(/^#v-(.+)$/) || [])[1];
+  let seen = false; try { seen = !!sessionStorage.getItem('flick.motion.intro'); } catch {}
+  const force = new URLSearchParams(location.search).has('intro');
+  if (want && byId.has(want)) open(want);
+  else if (!calm && videos.length && (force || !seen)) playIntro();
+  window.FLICK = { state, go, open, close, step, endIntro, get intro() { return intro; } };
+})();
+</script>
+</body>
+</html>
