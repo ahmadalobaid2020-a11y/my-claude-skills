@@ -14,6 +14,7 @@
 //     description: "A short line about it.", featured: true },
 
 window.REELS = [
+  {"title": "The Free Charger", "category": "Ameen", "src": "media/ameen-06-free-charger.mp4", "poster": "../reels/media/ameen-06-free-charger.jpg", "focus": "50% 32%", "description": "3% battery and a free USB port. What's it really after?"},
   {"title": "Fake Bank Call", "category": "Ameen", "src": "media/ameen-05-fake-bank-call.mp4", "poster": "../reels/media/ameen-05-fake-bank-call.jpg", "focus": "50% 30%", "description": "“Your bank” wants his PIN. Watch where the call ends up."},
   {"title": "You Won a Car!", "category": "Ameen", "src": "media/ameen-04-car-prize.mp4", "poster": "../reels/media/ameen-04-car-prize.jpg", "focus": "50% 52%", "description": "A free car, one code away. What's the catch?"},
   {"title": "Two-Step Verification", "category": "Ameen", "src": "media/ameen-03-two-step.mp4", "poster": "../reels/media/ameen-03-two-step.jpg", "focus": "50% 32%", "description": "Think your password is enough? Watch this."},
