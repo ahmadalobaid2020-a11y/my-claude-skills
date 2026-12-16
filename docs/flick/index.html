@@ -272,7 +272,7 @@ body.playing { overflow: hidden; }
 .shelves { padding-left: var(--ge); padding-right: calc(var(--rail) + var(--gs)); }
 .edge.fwd { left: auto; right: -8px; } .edge.bwd { right: auto; left: 12px; }
 
-/* ---------- wide billboard: one video fills the top of the page, the rest sit in rows under it ---------- */
+/* ---------- wide billboard: one video plays wide across the top of the page, the rest keep their tall shape in rows under it ---------- */
 body { font-size: 15px; }
 .hero { min-height: clamp(380px, 76vh, 720px); align-items: end; cursor: pointer; }
 .bk { display: none; }
@@ -300,12 +300,9 @@ body { font-size: 15px; }
 .shelf { margin-top: 18px; }
 .shelf h2 { font-size: 1.05rem; }
 .shelf header span { font-size: .78rem; }
-.card { aspect-ratio: 16 / 9; border-radius: 12px; }
-.card img, .card video { object-position: 50% 24%; }
-.lane .card { width: clamp(190px, 56vw, 290px); }
-.grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
-.card .cap { padding: 30px 10px 9px; font-size: .8rem; }
-.card .cap b { -webkit-line-clamp: 1; }
+.lane .card { width: clamp(124px, 34vw, 172px); }
+.card .cap { padding: 36px 10px 10px; font-size: .8rem; }
+.card .cap b { -webkit-line-clamp: 2; }
 .side button span { font-size: .62rem; }
 .stage .info { justify-items: end; } .info > * { direction: ltr; }
 .info h2 { font-size: 1.15rem; } .info p { font-size: .84rem; } .tag { font-size: .75rem; }
@@ -425,7 +422,7 @@ footer { font-size: .75rem; }
 
   /* thumbnails: try the tall picture, fall back to the standard one */
   const pic = (v, lazy = true) => v.poster
-    ? `<img src="${esc(v.poster)}" ${v.focus ? `style="object-position:${v.focus}"` : ''} ${v.fallback ? `data-fb="${esc(v.fallback)}"` : ''} alt="" ${lazy ? 'loading="lazy"' : ''} referrerpolicy="no-referrer">`
+    ? `<img src="${esc(v.poster)}" ${v.fallback ? `data-fb="${esc(v.fallback)}"` : ''} alt="" ${lazy ? 'loading="lazy"' : ''} referrerpolicy="no-referrer">`
     : v.kind === 'file' ? `<video src="${esc(v.src)}#t=0.1" muted playsinline preload="metadata" tabindex="-1"></video>` : '';
   const swap = t => { if (t.tagName === 'IMG' && t.dataset.fb) { const f = t.dataset.fb; delete t.dataset.fb; t.src = f; } };
   document.addEventListener('error', e => swap(e.target), true);
