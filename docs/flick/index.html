@@ -825,6 +825,7 @@ body { padding-bottom: 0; }
     watch.disconnect(); state.active = -1;
     feed.innerHTML = state.queue.map(shell).join('');
     $$('#home video').forEach(v => v.pause());
+    music(false);
     document.body.classList.add('playing'); $('#home').inert = true; player.hidden = false;
     drawSound(); $('#auto').setAttribute('aria-pressed', String(state.auto));
     const reels = $$('.reel', feed);
@@ -838,7 +839,7 @@ body { padding-bottom: 0; }
     keep();
     watch.disconnect(); feed.innerHTML = ''; player.hidden = true; state.active = -1;
     document.body.classList.remove('playing'); $('#home').inert = false;
-    drawTabs(); refresh();
+    drawTabs(); refresh(); music(true);
   }
   /* open with a morph from the poster that was pressed, where the browser can */
   function open(id, from) {
@@ -889,6 +890,22 @@ body { padding-bottom: 0; }
   });
   addEventListener('pagehide', keep);
 
+  /* ---------- home music: plays on the home page only, fades out when a video opens ---------- */
+  const tune = new Audio('media/home-music.mp3'); tune.loop = true; tune.preload = 'auto'; tune.volume = 0;
+  const LOUD = 0.35; let fadeT;
+  function music(on) {
+    on = on && player.hidden && !document.hidden;
+    clearInterval(fadeT);
+    if (on) tune.play().catch(() => {});          /* browsers hold sound until the first touch; the listeners below try again then */
+    fadeT = setInterval(() => {
+      const v = Math.max(0, Math.min(LOUD, tune.volume + (on ? 0.035 : -0.07)));
+      tune.volume = v;
+      if (v === (on ? LOUD : 0)) { clearInterval(fadeT); if (!on) tune.pause(); }
+    }, 50);
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => { if (tune.paused) music(true); }, { passive: true }));
+  document.addEventListener('visibilitychange', () => music(!document.hidden));
+
   /* ---------- start ---------- */
   function route() {
     const h = location.hash.slice(1);
@@ -896,7 +913,7 @@ body { padding-bottom: 0; }
   }
   addEventListener('hashchange', route);
   addEventListener('popstate', route);
-  drawTabs(); refresh(); route();
+  drawTabs(); refresh(); route(); music(true);
 })();
 </script>
 </body>
