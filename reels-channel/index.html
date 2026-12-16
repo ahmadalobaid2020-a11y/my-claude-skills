@@ -191,7 +191,8 @@
 <section id="feed">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>Latest reels</h2><p>Tap any reel to open the full-screen feed.</p></div>
+      <div><h2>Latest reels</h2><p>Tap any reel to open the full-screen feed.</p>
+        <p id="dbg" style="margin-top:6px;font-size:12px;color:#8a7d9c;font-family:monospace">status: starting…</p></div>
       <button class="btn ghost" id="openFeed2">Open feed ↗</button>
     </div>
     <div class="grid" id="grid">
@@ -279,6 +280,7 @@
   function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove("show")},2600)}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
   function fmt(n){n=n||0;if(n>=1e6)return (n/1e6).toFixed(1).replace(/\.0$/,"")+"M";if(n>=1e3)return (n/1e3).toFixed(1).replace(/\.0$/,"")+"K";return String(n)}
+  function dbg(m){var e=$("#dbg");if(e)e.textContent="status: "+m;}
 
   function loadLocal(){
     try{state.reels=JSON.parse(localStorage.getItem(LS_KEY))||[]}catch(e){state.reels=[]}
@@ -288,20 +290,23 @@
   function saveLikedLocal(){try{localStorage.setItem(LS_LIKE,JSON.stringify(state.liked))}catch(e){}}
 
   (async function initCaps(){
-    try{ db=await window.claude.use("db"); }catch(e){ db=null; }
+    if(!window.claude||!window.claude.use){ dbg("window.claude missing"); return; }
+    dbg("resolving capabilities…");
+    try{ db=await window.claude.use("db"); }catch(e){ db=null; dbg("db use threw: "+(e&&e.message||e)); }
     try{ assets=await window.claude.use("assets"); }catch(e){ assets=null; }
     try{ userNs=await window.claude.use("user"); }catch(e){ userNs=null; }
+    dbg("db="+(db?"ok":"null")+" assets="+(assets?"ok":"null")+" user="+(userNs?"ok":"null"));
     if(db){ state.dbReady=true; loadReelsOnce(); subscribeReels(); }
+    else { dbg("db is null — signed out or not granted. (assets="+(assets?"ok":"null")+")"); }
   })();
 
   async function loadReelsOnce(){
     try{
       var snap=await db.collection("reels").orderBy("createdAt","desc").limit(200).get();
-      if(snap && snap.docs){
-        var arr=[];snap.docs.forEach(function(d){var v=d.data()||{};v._id=d.id;arr.push(v)});
-        if(arr.length){ state.reels=arr; render(); }
-      }
-    }catch(e){}
+      var arr=[];(snap&&snap.docs||[]).forEach(function(d){var v=d.data()||{};v._id=d.id;arr.push(v)});
+      dbg("get() returned "+arr.length+" reels");
+      if(arr.length){ state.reels=arr; render(); }
+    }catch(e){ dbg("get() error: "+(e&&(e.code||e.message)||e)); }
   }
 
   function subscribeReels(){
@@ -310,9 +315,10 @@
         if(snap.metadata && snap.metadata.fromCache && snap.docs.length===0) return;
         var arr=[];
         snap.docs.forEach(function(d){var v=d.data()||{};v._id=d.id;arr.push(v)});
+        dbg("live: "+arr.length+" reels");
         state.reels=arr; render();
-      },function(err){});
-    }catch(e){}
+      },function(err){ dbg("subscribe error: "+(err&&(err.code||err.message)||err)); });
+    }catch(e){ dbg("subscribe threw: "+(e&&(e.code||e.message)||e)); }
   }
 
   function render(){ renderGrid(); renderStats(); if($("#viewer").classList.contains("open")) renderReels(); }
