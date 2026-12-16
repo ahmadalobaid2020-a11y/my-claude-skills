@@ -355,6 +355,11 @@ body { padding-bottom: 0; }
 .next a, .next a:nth-of-type(n) { margin-bottom: 12px; border-radius: 14px; }
 .amb { inset: -24px; filter: blur(7px) saturate(1.15); opacity: .34; }
 @media (max-width: 899px) { .next { width: 84px; } }
+/* ---------- player: the title shows for two seconds, then leaves the video clear; a Home button leads back ---------- */
+.reel.live .info { animation: infoOut .5s ease 2s forwards; }
+@keyframes infoOut { to { opacity: 0; visibility: hidden; } }
+#back { height: 30px; padding: 0 12px; gap: 5px; font-size: .7rem; direction: ltr; }
+
 /* ---------- home: the catalogue as a tilted wall of posters ---------- */
 .lane.wall { position: relative; height: clamp(360px, 64vh, 600px); padding: 0; -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
 .wall .tilt { position: absolute; inset: -40% -25%; display: grid; align-content: center; gap: 12px; transform: rotate(-13deg); }
@@ -398,7 +403,7 @@ body { padding-bottom: 0; }
   <div class="amb" id="amb"></div>
   <div class="feed" id="feed" tabindex="-1" aria-label="Reels"></div>
   <div class="pbar">
-    <button class="round" id="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="pill" id="back" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v9h4v-5h4v5h4v-9"/></svg><span>Home</span></button>
     <button class="pill" id="sound" aria-pressed="false"></button>
     <button class="pill" id="auto" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l9-7zM18 5v14"/></svg><span>Autoplay next</span></button>
     <span class="pill count" id="count" aria-live="polite"></span>
