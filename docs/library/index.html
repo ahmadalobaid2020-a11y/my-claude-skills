@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ameen Video Library</title>
+<meta name="description" content="Short cybersecurity videos with Ameen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a0e17;
+  --surface: #111725;
+  --surface-2: #182031;
+  --line: #232c3f;
+  --line-soft: #1b2333;
+  --ink: #eef2f8;
+  --ink-2: #b3bdd0;
+  --ink-3: #7d879b;
+  --accent: #4d9fff;
+  --accent-soft: rgba(77, 159, 255, .12);
+  --radius: 10px;
+  --radius-lg: 16px;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --header: 64px;
+  --gutter: 32px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 15px/1.6 var(--font);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.solid { fill: currentColor; stroke: none; }
+
+/* ---------- header ---------- */
+.top {
+  position: sticky; top: 0; z-index: 30; height: var(--header);
+  display: flex; align-items: center; gap: 24px;
+  padding: 0 var(--gutter);
+  background: rgba(10, 14, 23, .88);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.brand-logo { height: 32px; width: auto; max-width: 140px; object-fit: contain; display: block; flex: none; }
+.brand small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-3); letter-spacing: .02em; }
+.search { position: relative; margin-inline-start: auto; width: min(360px, 44vw); }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--ink-3); pointer-events: none; }
+.search input {
+  width: 100%; height: 38px; padding: 0 12px 0 36px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  font-size: 13.5px; outline: 0; transition: border-color .16s, background .16s;
+}
+.search input::placeholder { color: var(--ink-3); }
+.search input:focus { border-color: var(--accent); background: var(--surface-2); }
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr);
+  min-height: min(560px, 62vh); overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+.hero-bg { position: absolute; inset: 0; z-index: 0; }
+.hero-bg video, .hero-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.hero-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 14, 23, .96) 0%, rgba(10, 14, 23, .78) 42%, rgba(10, 14, 23, .25) 100%),
+    linear-gradient(0deg, var(--bg) 2%, transparent 42%);
+}
+.hero-inner {
+  position: relative; z-index: 1; align-self: end;
+  padding: 48px var(--gutter) 40px; width: min(620px, 100%);
+  display: grid; gap: 14px; justify-items: start;
+}
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--accent);
+}
+.eyebrow::before { content: ""; width: 18px; height: 1px; background: var(--accent); }
+.hero h1 {
+  font-size: clamp(1.6rem, 3.2vw, 2.4rem); font-weight: 600; line-height: 1.2;
+  letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere;
+}
+.hero p { color: var(--ink-2); font-size: 14.5px; max-width: 52ch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-3); }
+.hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero-actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 20px; border-radius: 8px;
+  font-size: 13.5px; font-weight: 600; transition: background .16s, border-color .16s, transform .12s;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: #06101f; }
+.btn-primary:hover { background: #6cb0ff; }
+.btn-ghost { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.btn-ghost:hover { background: var(--surface-2); border-color: #2e3a52; }
+.btn-icon { width: 40px; padding: 0; }
+
+/* ---------- shelves ---------- */
+.section { padding: 32px 0 4px; }
+.section-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  padding: 0 var(--gutter); margin-bottom: 14px;
+}
+.section-head h2 { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.section-head span { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.lane {
+  display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none;
+  padding: 2px var(--gutter) 18px; scroll-snap-type: x proximity;
+}
+.lane::-webkit-scrollbar { display: none; }
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 16px; padding: 2px var(--gutter) 18px;
+}
+.card {
+  position: relative; display: block; aspect-ratio: 9 / 16;
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line-soft);
+  transition: border-color .18s, transform .18s;
+}
+.lane .card { flex: none; width: 172px; scroll-snap-align: start; }
+.card:hover { border-color: #33405a; transform: translateY(-2px); }
+.card img, .card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+.card .cap {
+  position: absolute; inset: auto 0 0 0; padding: 40px 12px 12px;
+  background: linear-gradient(0deg, rgba(8, 11, 19, .97), rgba(8, 11, 19, .5) 55%, transparent);
+}
+.card .cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; font-weight: 500; line-height: 1.4; }
+.card .prog { position: absolute; inset: auto 0 0 0; height: 2px; background: rgba(255, 255, 255, .12); }
+.card .prog i { display: block; height: 100%; background: var(--accent); }
+
+/* ---------- empty ---------- */
+.empty {
+  margin: 0 var(--gutter) 40px; padding: 56px 24px; text-align: center;
+  border: 1px dashed var(--line); border-radius: var(--radius-lg); color: var(--ink-2);
+}
+.empty svg { width: 28px; height: 28px; color: var(--ink-3); margin-bottom: 12px; }
+.empty h3 { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.empty p { font-size: 13.5px; max-width: 44ch; margin: 0 auto; }
+
+/* ---------- footer ---------- */
+footer {
+  display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between;
+  padding: 20px var(--gutter) 32px; margin-top: 24px;
+  border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3);
+}
+
+/* ---------- player ---------- */
+body.playing { overflow: hidden; }
+.player { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; flex-direction: column; }
+.player-bg { position: absolute; inset: 0; background: center / cover no-repeat; opacity: .22; filter: blur(50px) saturate(1.2); }
+.player::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent 35%, rgba(0, 0, 0, .8)); pointer-events: none; }
+
+.feed {
+  position: relative; z-index: 1; flex: 1; min-height: 0;
+  overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.feed::-webkit-scrollbar { display: none; }
+.reel { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; }
+.stage { position: relative; width: 100%; height: 100%; max-width: 100%; max-height: 100%; background: #000; overflow: hidden; }
+.stage .media, .stage .media > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.stage .media > video { object-fit: contain; background: #000; }
+
+.stage .tap { position: absolute; inset: 0; display: block; background: none; border: 0; }
+.stage .tap > span { display: none; }
+
+.stage .paused-hint {
+  position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);
+  display: none; align-items: center; gap: 7px;
+  height: 30px; padding: 0 12px; border-radius: 999px;
+  background: rgba(0, 0, 0, .62); border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-size: 12px; font-weight: 500; color: #fff; white-space: nowrap;
+  pointer-events: none;
+}
+.stage .paused-hint svg { width: 13px; height: 13px; }
+.reel.paused .stage .paused-hint { display: inline-flex; }
+
+.stage .caption {
+  position: absolute; inset: auto 0 0 0; pointer-events: none;
+  padding: 96px 24px 72px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, .92), rgba(0, 0, 0, .45) 55%, transparent);
+  display: grid; gap: 8px; justify-items: start; max-width: 720px;
+}
+.reel.live .caption { animation: fadeUp .45s ease backwards, capOut .5s ease 2s forwards; }
+@keyframes capOut { to { opacity: 0; visibility: hidden; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } }
+.caption .kicker { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.caption h2 { font-size: clamp(18px, 2.4vw, 24px); font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+.caption p { font-size: 13.5px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bar { position: absolute; inset: auto 0 0 0; height: 3px; background: rgba(255, 255, 255, .12); }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+.player-bar {
+  position: absolute; z-index: 3; inset: 0 0 auto 0;
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px max(20px, var(--gutter)); pointer-events: none;
+}
+.player-bar > * { pointer-events: auto; }
+.player-bar .btn { background: rgba(0, 0, 0, .62); border: 1px solid rgba(255, 255, 255, .14); color: #fff; backdrop-filter: blur(12px); }
+.player-bar .btn:hover { background: rgba(30, 38, 55, .9); }
+.player-bar .spacer { margin-inline-start: auto; }
+.counter { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; padding: 6px 12px; border-radius: 8px; background: rgba(0, 0, 0, .5); }
+.step { position: absolute; z-index: 3; left: max(20px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
+.step .btn { width: 44px; height: 44px; padding: 0; background: rgba(0, 0, 0, .62); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(12px); }
+.rail {
+  position: absolute; z-index: 3; top: 76px; bottom: 28px; right: max(20px, env(safe-area-inset-right, 0px));
+  width: 88px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 8%, #000 92%, transparent);
+}
+.rail-track { display: grid; gap: 9px; animation: climb var(--secs, 40s) linear infinite; }
+@media (hover: hover) { .rail:hover .rail-track { animation-play-state: paused; } }
+@keyframes climb { to { transform: translateY(-50%); } }
+.rail a { position: relative; display: block; aspect-ratio: 9 / 16; border-radius: 7px; overflow: hidden; background: var(--surface); border: 1px solid rgba(255, 255, 255, .1); opacity: .6; transition: opacity .18s, border-color .18s; }
+.rail a:hover, .rail a:focus-visible { opacity: 1; border-color: rgba(255, 255, 255, .45); }
+.rail img, .rail video { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 900px) { .rail { display: none; } }
+@media (max-width: 720px) {
+  .step { display: none; }
+  .player-bar { padding: 12px 16px; }
+  .stage .caption { padding: 80px 18px 64px; }
+}
+
+::view-transition-group(shot) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .9, .2, 1); }
+
+.toast {
+  position: fixed; z-index: 90; left: 50%; bottom: 32px; transform: translateX(-50%);
+  padding: 10px 16px; border-radius: 8px; background: var(--surface-2);
+  border: 1px solid var(--line); color: var(--ink);
+  font-size: 13px; font-weight: 500; box-shadow: 0 12px 32px rgba(0, 0, 0, .5);
+}
+
+@media (max-width: 960px) {
+  :root { --gutter: 20px; }
+  .search { width: 100%; }
+}
+@media (max-width: 600px) {
+  .top { gap: 12px; }
+  .brand small { display: none; }
+  .brand-logo { height: 26px; max-width: 110px; }
+  .hero { min-height: min(460px, 66vh); }
+  .hero-inner { padding: 32px var(--gutter) 28px; }
+  .lane .card { width: 140px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px; }
+  .label-wide { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .rail-track { animation: none !important; }
+  .rail { overflow-y: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div>Ameen Video Library<small>Cybersecurity reels</small></div>
+  </div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search titles and topics" aria-label="Search videos" autocomplete="off">
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" id="hero" aria-label="Featured video">
+    <div class="hero-bg" id="hero-bg"></div>
+    <div class="hero-inner" id="hero-inner"></div>
+  </section>
+  <div id="shelves"></div>
+</main>
+
+<footer>
+  <span>Ameen. Cybersecurity reels.</span>
+  <span id="total"></span>
+</footer>
+
+<div class="player" id="player" hidden>
+  <div class="player-bg" id="player-bg"></div>
+  <div class="feed" id="feed" tabindex="-1" aria-label="Video player"></div>
+  <div class="player-bar">
+    <button class="btn btn-ghost" id="back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      <span class="label-wide">Back</span>
+    </button>
+    <button class="btn btn-ghost" id="fs">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"/></svg>
+      <span class="label-wide">Full screen</span>
+    </button>
+    <button class="btn btn-ghost btn-icon" id="sound" aria-pressed="true" aria-label="Turn sound off" title="Sound"></button>
+    <span class="spacer"></span>
+    <span class="counter" id="counter"></span>
+    <button class="btn btn-ghost btn-icon" id="auto" aria-pressed="true" aria-label="Autoplay next video" title="Autoplay next">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l9-7zM18 5v14"/></svg>
+    </button>
+  </div>
+  <div class="step">
+    <button class="btn btn-icon" id="prev" aria-label="Previous video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button class="btn btn-icon" id="nextb" aria-label="Next video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
+  <aside class="rail" id="rail" aria-label="More videos"></aside>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+window.REELS = [
+  { src: "../reels/media/ameen-03-two-step.mp4", poster: "../reels/media/ameen-03-two-step.jpg", title: "Ameen: Two Factors", category: "Ameen series", description: "A short piece from the Ameen series on the two factors behind the message.", featured: true },
+  { src: "../reels/media/ameen-06-free-charger.mp4", poster: "../reels/media/ameen-06-free-charger.jpg",       title: "Ameen: Air",        category: "Ameen series", description: "Ameen in the air." },
+  { src: "../reels/media/ameen-05-fake-bank-call.mp4", poster: "../reels/media/ameen-05-fake-bank-call.jpg",     title: "Ameen: Bank",       category: "Ameen series", description: "Ameen at the bank." },
+  { src: "../reels/media/ameen-01-fake-delivery.mp4", poster: "../reels/media/ameen-01-fake-delivery.jpg",   title: "Ameen: Package",    category: "Ameen series", description: "Ameen and the package." },
+  { src: "../reels/media/ameen-04-car-prize.mp4", poster: "../reels/media/ameen-04-car-prize.jpg",         title: "Ameen: Car",        category: "Ameen series", description: "Ameen on the road." },
+  { src: "../reels/media/ameen-02-cafe-wifi.mp4", poster: "../reels/media/ameen-02-cafe-wifi.jpg",      title: "Ameen: Coffee",     category: "Ameen series", description: "Ameen over coffee." }
+];
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const I = {
+    play: '<svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>',
+    empty: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 10.5v3l3.5-1.5z"/></svg>',
+    on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    off: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5"/></svg>'
+  };
+
+  /* ---------- data ---------- */
+  const hash = s => { let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+  const videos = (Array.isArray(window.REELS) ? window.REELS : []).filter(v => v && v.src).map(v => {
+    const src = String(v.src).trim();
+    return {
+      id: hash(src), src,
+      title: String(v.title || '').trim() || 'Untitled video',
+      category: String(v.category || '').trim() || 'Library',
+      description: String(v.description || '').trim(),
+      poster: v.poster || '',
+      featured: !!v.featured
+    };
+  });
+  const byId = new Map(videos.map(v => [v.id, v]));
+  const categories = [...new Set(videos.map(v => v.category))];
+
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem('lib.' + k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('lib.' + k, JSON.stringify(v)); } catch {} }
+  };
+  /* only progress is remembered now: resume points for "Continue watching" */
+  let recent = store.get('recent', []).filter(s => s && byId.has(s.id));
+  const mark = (id, at) => {
+    const old = recent.find(s => s.id === id);
+    recent = [{ id, at: at ?? old?.at ?? 0.02 }, ...recent.filter(s => s.id !== id)].slice(0, 24);
+    store.set('recent', recent);
+  };
+
+  const state = { q: '', at: 0, queue: videos, active: -1, muted: false, auto: store.get('auto', true) };
+  let toastT;
+  const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2400); };
+
+  /* ---------- hero ---------- */
+  const heroBg = $('#hero-bg'), heroInner = $('#hero-inner'), hero = $('#hero');
+  function drawHero() {
+    const pool = videos.filter(v => v.featured).concat(videos);
+    hero.hidden = !pool.length;
+    if (!pool.length) return;
+    const v = pool[state.at % pool.length];
+    heroBg.innerHTML = `<video src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''} muted loop playsinline preload="metadata" tabindex="-1"></video>`;
+    if (!calm) heroBg.querySelector('video')?.play().catch(() => {});
+    heroInner.innerHTML = `
+      <span class="eyebrow">Featured</span>
+      <h1>${esc(v.title)}</h1>
+      ${v.description ? `<p>${esc(v.description)}</p>` : ''}
+      <div class="hero-meta"><span>${esc(v.category)}</span><span>Vertical video</span></div>
+      <div class="hero-actions">
+        <button class="btn btn-primary" data-open="${v.id}">${I.play} Play</button>
+      </div>`;
+  }
+  heroInner.addEventListener('click', e => {
+    const o = e.target.closest('[data-open]'); if (o) open(o.dataset.open);
+  });
+
+  /* ---------- shelves ---------- */
+  const shelves = $('#shelves');
+  const card = (v, at) => `<a class="card" href="#v-${v.id}" data-id="${v.id}">
+      ${v.poster
+        ? `<img src="${esc(v.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+        : `<video src="${esc(v.src)}#t=0.1" muted playsinline preload="metadata" tabindex="-1"></video>`}
+      <span class="cap"><b>${esc(v.title)}</b></span>
+      ${at != null ? `<span class="prog"><i style="width:${Math.round(at * 100)}%"></i></span>` : ''}
+    </a>`;
+  const section = (title, list, mode) => `
+    <section class="section">
+      <div class="section-head"><h2>${esc(title)}</h2><span>${list.length} ${list.length === 1 ? 'video' : 'videos'}</span></div>
+      ${mode === 'grid' ? `<div class="grid">${list.map(v => card(v)).join('')}</div>`
+                        : `<div class="lane">${list.map(v => card(v)).join('')}</div>`}
+    </section>`;
+
+  function drawShelves() {
+    const q = state.q.trim().toLowerCase();
+    if (!videos.length) {
+      shelves.innerHTML = `<div class="empty">${I.empty}<h3>No videos yet</h3><p>Videos appear here once they are added to the library.</p></div>`;
+      $('#total').textContent = '';
+      return;
+    }
+    if (q) {
+      const hits = videos.filter(v => (v.title + ' ' + v.category + ' ' + v.description).toLowerCase().includes(q));
+      shelves.innerHTML = hits.length ? section(`Results for "${state.q.trim()}"`, hits, 'grid')
+        : `<div class="empty">${I.empty}<h3>No matches</h3><p>Nothing matched "${esc(state.q.trim())}". Try a shorter word or a series name.</p></div>`;
+      return;
+    }
+    let html = '';
+    const resumable = recent.filter(s => s.at < .95).slice(0, 12);
+    if (resumable.length) html += `<section class="section"><div class="section-head"><h2>Continue watching</h2><span>${resumable.length}</span></div>
+      <div class="lane">${resumable.map(s => card(byId.get(s.id), s.at)).join('')}</div></section>`;
+    for (const c of categories) html += section(c, videos.filter(v => v.category === c), 'grid');
+    shelves.innerHTML = html;
+  }
+  $('#total').textContent = `${videos.length} ${videos.length === 1 ? 'video' : 'videos'} in the library`;
+
+  shelves.addEventListener('click', e => {
+    const c = e.target.closest('.card'); if (!c || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); open(c.dataset.id, c);
+  });
+
+  /* ---------- search ---------- */
+  $('#q').addEventListener('input', e => { state.q = e.target.value; drawShelves(); });
+
+  /* ---------- player ---------- */
+  const player = $('#player'), feed = $('#feed');
+  const shell = v => `
+    <article class="reel paused" data-id="${v.id}">
+      <div class="stage">
+        <div class="media"><video src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''} playsinline preload="none"></video></div>
+        <button class="tap" aria-label="Play or pause video"></button>
+        <span class="paused-hint">${I.play}<span>Paused</span></span>
+        <div class="caption">
+          <span class="kicker">${esc(v.category)}</span>
+          <h2>${esc(v.title)}</h2>
+          ${v.description ? `<p>${esc(v.description)}</p>` : ''}
+        </div>
+        <div class="bar"><i></i></div>
+      </div>
+    </article>`;
+
+  const progress = (reel, frac) => { $('.bar i', reel).style.width = (frac * 100) + '%'; reel.frac = frac; };
+
+  const canFs = !!document.documentElement.requestFullscreen || !!document.documentElement.webkitRequestFullscreen;
+  async function enterFs() {
+    if (!canFs || document.fullscreenElement || document.webkitFullscreenElement) return;
+    try {
+      if (player.requestFullscreen) await player.requestFullscreen({ navigationUI: 'hide' });
+      else if (player.webkitRequestFullscreen) player.webkitRequestFullscreen();
+    } catch { /* iOS Safari refuses on non-video elements; the player still fills the viewport */ }
+  }
+  function exitFs() {
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
+
+  function apply(reel) {
+    const el = $('.media video', reel); if (!el) return;
+    el.muted = state.muted;
+    if (reel.want) el.play().catch(() => {          /* browsers block sound before the first tap */
+      if (!el.muted) { state.muted = true; el.muted = true; drawSound(); el.play().catch(() => {}); }
+    }); else el.pause();
+  }
+  function ended(reel) {
+    if (reel !== now()) return;
+    mark(reel.dataset.id, 1);
+    if (state.auto && state.active < state.queue.length - 1) { go(1); return; }
+    const el = $('.media video', reel); el.currentTime = 0; el.play().catch(() => {});
+  }
+  const keep = () => { const r = now(); if (r?.frac) mark(r.dataset.id, r.frac); };
+  const watch = new IntersectionObserver(es => { for (const en of es) if (en.isIntersecting) setActive($$('.reel', feed).indexOf(en.target)); }, { root: feed, threshold: .6 });
+  const now = () => $$('.reel', feed)[state.active];
+  const go = d => $$('.reel', feed)[state.active + d]?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+  const drawSound = () => { const b = $('#sound'); b.setAttribute('aria-pressed', String(!state.muted)); b.setAttribute('aria-label', state.muted ? 'Turn sound on' : 'Turn sound off'); b.innerHTML = state.muted ? I.off : I.on; };
+  const toggleSound = () => { state.muted = !state.muted; drawSound(); const r = now(); if (r) apply(r); };
+
+  function setActive(i) {
+    const v = state.queue[i]; if (i === state.active || !v) return;
+    keep();
+    state.active = i;
+    $$('.reel', feed).forEach((reel, j) => {
+      const el = $('.media video', reel);
+      if (Math.abs(j - i) > 1) {
+        el.pause(); el.removeAttribute('src'); el.load();
+        el.src = state.queue[j].src; el.preload = 'none';
+      } else if (!el.getAttribute('src')) {
+        el.src = state.queue[j].src; el.preload = 'auto';
+      }
+      reel.want = j === i;
+      reel.classList.toggle('live', j === i);
+      apply(reel);
+    });
+    mark(v.id);
+    $('#counter').textContent = `${i + 1} / ${state.queue.length}`;
+    const up = [...state.queue.slice(i + 1), ...state.queue.slice(0, i)];
+    const thumb = (u, dup) => `<a href="#v-${u.id}" data-jump="${u.id}" ${dup ? 'aria-hidden="true" tabindex="-1"' : `aria-label="${esc(u.title)}"`}>
+      ${u.poster ? `<img src="${esc(u.poster)}" alt="" loading="lazy">` : `<video src="${esc(u.src)}#t=0.1" muted playsinline preload="metadata" tabindex="-1"></video>`}
+    </a>`;
+    const half = up.map(u => thumb(u)).join('');
+    $('#rail').innerHTML = up.length ? `<div class="rail-track" style="--secs:${Math.max(24, up.length * 4)}s">${half}${up.map(u => thumb(u, true)).join('')}</div>` : '';
+    history.replaceState(null, '', '#v-' + v.id);
+  }
+
+  function show(id, late) {
+    state.queue = videos;
+    const start = Math.max(0, videos.findIndex(v => v.id === id));
+    watch.disconnect(); state.active = -1;
+    feed.innerHTML = state.queue.map(shell).join('');
+    $$('main video').forEach(v => v.pause());
+    music(false);
+    document.body.classList.add('playing');
+    $('header').inert = true; $('main').inert = true;
+    player.hidden = false;
+    drawSound(); $('#auto').setAttribute('aria-pressed', String(state.auto));
+    feed.scrollTop = $$('.reel', feed)[start].offsetTop;
+    setActive(start);
+    $$('.reel', feed).forEach(r => watch.observe(r));
+    feed.focus({ preventScroll: true });
+    if (!late) enterFs();
+  }
+  function hide() {
+    if (player.hidden) return;
+    keep();
+    exitFs();
+    watch.disconnect();
+    $$('.media video', feed).forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+    feed.innerHTML = ''; player.hidden = true; state.active = -1;
+    document.body.classList.remove('playing');
+    $('header').inert = false; $('main').inert = false;
+    drawHero(); drawShelves(); music(true);
+  }
+  /* open with a morph from the card that was pressed, where the browser can */
+  function open(id, from) {
+    if (!from || calm || !document.startViewTransition) { history.pushState(null, '', '#v-' + id); show(id); return; }
+    from.style.viewTransitionName = 'shot';
+    const t = document.startViewTransition(() => {
+      from.style.viewTransitionName = '';
+      history.pushState(null, '', '#v-' + id); show(id, true);
+      const st = $(`.reel[data-id="${CSS.escape(id)}"] .stage`, feed); if (st) st.style.viewTransitionName = 'shot';
+    });
+    t.finished.finally(() => { $$('.stage', feed).forEach(x => { x.style.viewTransitionName = ''; }); if (!player.hidden) enterFs(); });
+  }
+
+  /* video events do not bubble, so listen on the way down */
+  const reelOf = e => e.target.tagName === 'VIDEO' ? e.target.closest('.reel') : null;
+  feed.addEventListener('play', e => reelOf(e)?.classList.remove('paused'), true);
+  feed.addEventListener('pause', e => reelOf(e)?.classList.add('paused'), true);
+  feed.addEventListener('timeupdate', e => { const r = reelOf(e), el = e.target; if (r && el.duration > 0) progress(r, Math.min(1, el.currentTime / el.duration)); }, true);
+  feed.addEventListener('ended', e => { const r = reelOf(e); if (r) ended(r); }, true);
+  feed.addEventListener('emptied', e => { const r = reelOf(e); if (r) { progress(r, 0); r.classList.add('paused'); } }, true);
+
+  feed.addEventListener('click', e => {
+    const tap = e.target.closest('.tap'); if (!tap) return;
+    const reel = tap.closest('.reel');
+    const el = $('.media video', reel);
+    if (state.muted && !el.paused) { toggleSound(); return; }   /* a tap brings back sound the browser held */
+    reel.want = el.paused;
+    apply(reel);
+  });
+  $('#rail').addEventListener('click', e => {
+    const a = e.target.closest('[data-jump]'); if (!a) return; e.preventDefault();
+    $(`.reel[data-id="${CSS.escape(a.dataset.jump)}"]`, feed)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+  });
+  $('#back').addEventListener('click', () => { history.pushState(null, '', '#top'); hide(); });
+  $('#fs').addEventListener('click', () => { document.fullscreenElement ? exitFs() : enterFs(); });
+  $('#sound').addEventListener('click', toggleSound);
+  $('#auto').addEventListener('click', e => {
+    state.auto = !state.auto; store.set('auto', state.auto);
+    e.currentTarget.setAttribute('aria-pressed', String(state.auto));
+    toast(state.auto ? 'Autoplay on' : 'Autoplay off');
+  });
+  $('#prev').addEventListener('click', () => go(-1));
+  $('#nextb').addEventListener('click', () => go(1));
+  addEventListener('keydown', e => {
+    if (player.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'arrowdown' || k === 'j') { e.preventDefault(); go(1); }
+    else if (k === 'arrowup' || k === 'k') { e.preventDefault(); go(-1); }
+    else if (k === 'm') toggleSound();
+    else if (k === 'escape') { if (document.fullscreenElement) exitFs(); else $('#back').click(); }
+    else if (k === ' ') { e.preventDefault(); const r = now(); if (r) { const el = $('.media video', r); r.want = el.paused; apply(r); } }
+  });
+  addEventListener('pagehide', keep);
+  addEventListener('hashchange', () => {
+    const h = location.hash.slice(1);
+    if (h.startsWith('v-') && byId.has(h.slice(2))) show(h.slice(2)); else hide();
+  });
+
+  /* ---------- home music: plays on the home page only, fades out when a video opens ---------- */
+  const MUSIC = '../flick/media/home-music.mp3';
+  const tune = new Audio(MUSIC); tune.loop = true; tune.preload = 'auto'; tune.volume = 0;
+  const LOUD = 0.35; let fadeT;
+  function music(on) {
+    on = on && player.hidden && !document.hidden;
+    clearInterval(fadeT);
+    if (on) tune.play().catch(() => {});          /* browsers hold sound until the first touch; the listeners below try again then */
+    fadeT = setInterval(() => {
+      const v = Math.max(0, Math.min(LOUD, tune.volume + (on ? 0.035 : -0.07)));
+      tune.volume = v;
+      if (v === (on ? LOUD : 0)) { clearInterval(fadeT); if (!on) tune.pause(); }
+    }, 50);
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => { if (tune.paused) music(true); }, { passive: true }));
+  document.addEventListener('visibilitychange', () => music(!document.hidden));
+
+  /* ---------- start ---------- */
+  drawHero(); drawShelves(); music(true);
+  const h = location.hash.slice(1);
+  if (h.startsWith('v-') && byId.has(h.slice(2))) show(h.slice(2));
+})();
+</script>
+</body>
+</html>
