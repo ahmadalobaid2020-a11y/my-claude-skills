@@ -145,6 +145,16 @@ svg.solid { fill: currentColor; stroke: none; }
 .card .prog { position: absolute; inset: auto 0 0 0; height: 2px; background: rgba(255, 255, 255, .12); }
 .card .prog i { display: block; height: 100%; background: var(--accent); }
 
+/* the catalogue as a tilted wall of posters: three rows drifting at their own pace, until one is picked */
+.lane.wall { display: block; position: relative; overflow: hidden; padding: 0; height: clamp(360px, 64vh, 600px);
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
+.wall .tilt { position: absolute; inset: -40% -25%; display: grid; align-content: center; gap: 12px; transform: rotate(-13deg); }
+.wall .track { display: flex; width: max-content; animation: drift var(--secs, 30s) linear infinite; }
+.wall .track .card { flex: none; width: clamp(112px, 13vw, 150px); margin-right: 12px; scroll-snap-align: none; }
+.wall .card:hover { transform: none; }
+@media (hover: hover) { .lane.wall:hover .track { animation-play-state: paused; } }
+@keyframes drift { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
 /* ---------- empty ---------- */
 .empty {
   margin: 0 var(--gutter) 40px; padding: 56px 24px; text-align: center;
@@ -419,9 +429,20 @@ window.REELS = [
   const section = (title, list, mode) => `
     <section class="section">
       <div class="section-head"><h2>${esc(title)}</h2><span>${list.length} ${list.length === 1 ? 'video' : 'videos'}</span></div>
-      ${mode === 'grid' ? `<div class="grid">${list.map(v => card(v)).join('')}</div>`
+      ${mode === 'wall' ? wall(list) : mode === 'grid' ? `<div class="grid">${list.map(v => card(v)).join('')}</div>`
                         : `<div class="lane">${list.map(v => card(v)).join('')}</div>`}
     </section>`;
+
+  const wall = list => {
+    const times = Math.max(2, Math.ceil(20 / list.length));
+    const row = k => {
+      const turned = [...list.slice(k * 2 % list.length), ...list.slice(0, k * 2 % list.length)];
+      const half = turned.map(v => card(v)).join('').repeat(times);
+      const copy = half.replaceAll('<a class="card', '<a aria-hidden="true" tabindex="-1" class="card');
+      return `<div class="track" style="--secs:${(list.length * times * [2.3, 2.9, 2.5][k]).toFixed(1)}s; animation-delay:-${k * 7}s">${k ? copy : half}${copy}</div>`;
+    };
+    return `<div class="lane wall"><div class="tilt">${row(0)}${row(1)}${row(2)}</div></div>`;
+  };
 
   function drawShelves() {
     const q = state.q.trim().toLowerCase();
@@ -437,7 +458,7 @@ window.REELS = [
       return;
     }
     let html = '';
-    for (const c of categories) html += section(c, videos.filter(v => v.category === c), 'grid');
+    for (const c of categories) html += section(c, videos.filter(v => v.category === c), 'wall');
     shelves.innerHTML = html;
   }
   $('#total').textContent = `${videos.length} ${videos.length === 1 ? 'video' : 'videos'} in the library`;
