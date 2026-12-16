@@ -291,8 +291,18 @@
     try{ db=await window.claude.use("db"); }catch(e){ db=null; }
     try{ assets=await window.claude.use("assets"); }catch(e){ assets=null; }
     try{ userNs=await window.claude.use("user"); }catch(e){ userNs=null; }
-    if(db){ state.dbReady=true; subscribeReels(); }
+    if(db){ state.dbReady=true; loadReelsOnce(); subscribeReels(); }
   })();
+
+  async function loadReelsOnce(){
+    try{
+      var snap=await db.collection("reels").orderBy("createdAt","desc").limit(200).get();
+      if(snap && snap.docs){
+        var arr=[];snap.docs.forEach(function(d){var v=d.data()||{};v._id=d.id;arr.push(v)});
+        if(arr.length){ state.reels=arr; render(); }
+      }
+    }catch(e){}
+  }
 
   function subscribeReels(){
     try{
