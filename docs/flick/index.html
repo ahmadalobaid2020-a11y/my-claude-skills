@@ -315,6 +315,19 @@ footer { font-size: .75rem; }
   .say { width: 100%; padding: 0 var(--gs) 76px var(--ge); }
   .foot { inset: auto 0 14px 0; }
 }
+
+/* ---------- no rail: the page is the billboard and the moving row ---------- */
+:root { --rail: 0px; }
+.side { display: none; }
+body { padding-bottom: 0; }
+.shelves { padding-left: 0; padding-right: 0; }
+.shelf header, .grid, .empty { margin-left: var(--ge); }
+.lane.run { overflow: hidden; padding-inline-end: 0; }
+.track { display: flex; width: max-content; animation: drift var(--secs, 30s) linear infinite; }
+.track .card { flex: none; width: clamp(124px, 34vw, 172px); margin-right: 14px; }
+.lane.run:hover .track, .lane.run:focus-within .track { animation-play-state: paused; }
+@keyframes drift { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@media (max-width: 820px) { body { padding-bottom: 0; } }
 </style>
 </head>
 <body>
@@ -546,10 +559,18 @@ footer { font-size: .75rem; }
   const shelf = (title, list, ats) => `
     <section class="shelf">
       <header><h2>${esc(title)}</h2><span>${many(list.length)}</span></header>
-      <div class="lane">${list.map((v, i) => card(v, ats?.[i])).join('')}</div>
+      ${calm ? `<div class="lane">${list.map((v, i) => card(v, ats?.[i])).join('')}</div>
       <button class="edge bwd round" data-step="-1" aria-label="Previous">${I.left}</button>
-      <button class="edge fwd round" data-step="1" aria-label="Next">${I.right}</button>
+      <button class="edge fwd round" data-step="1" aria-label="Next">${I.right}</button>` : drift(list, ats)}
     </section>`;
+  /* a row that keeps moving: cards leave on the right and come back in on the left, until one is picked.
+     The set is repeated so the row is always full, and the whole strip is doubled so the loop has no seam. */
+  const drift = (list, ats) => {
+    const set = list.map((v, i) => card(v, ats?.[i])).join('');
+    const times = Math.max(2, Math.ceil(8 / list.length));
+    const half = set.repeat(times), copy = half.replaceAll('<a class="card', '<a aria-hidden="true" tabindex="-1" class="card');
+    return `<div class="lane run"><div class="track" style="--secs:${(list.length * times * 1.7).toFixed(1)}s">${half}${copy}</div></div>`;
+  };
   const gridOf = (title, list) => `
     <section class="shelf"><header><h2>${esc(title)}</h2><span>${many(list.length)}</span></header>
     <div class="grid">${list.map(v => card(v)).join('')}</div></section>`;
