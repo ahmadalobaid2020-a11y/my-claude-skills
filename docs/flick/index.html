@@ -328,6 +328,25 @@ body { padding-bottom: 0; }
 .lane.run:hover .track, .lane.run:focus-within .track { animation-play-state: paused; }
 @keyframes drift { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 @media (max-width: 820px) { body { padding-bottom: 0; } }
+
+/* ---------- player: quiet controls, the other videos climbing the right edge ---------- */
+#sound { width: 40px; padding: 0; justify-content: center; }
+#auto { height: 30px; padding: 0 10px; gap: 5px; font-size: .7rem; }
+#auto svg { width: 14px; height: 14px; }
+.step { right: auto; left: max(24px, env(safe-area-inset-left, 0px)); }
+.next {
+  left: auto; right: max(22px, env(safe-area-inset-right, 0px)); top: 74px; bottom: 22px; transform: none; width: 62px; display: block; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+}
+.climb { animation: climb var(--secs, 30s) linear infinite; }
+.next:hover .climb, .next:focus-within .climb { animation-play-state: paused; }
+@keyframes climb { to { transform: translateY(-50%); } }
+.next a, .next a:nth-of-type(n) { display: block; padding: 0; margin: 0 0 10px; border: 0; border-radius: 10px; overflow: hidden; background: #0f1738; animation: none; opacity: .8; transition: opacity .2s, box-shadow .2s; }
+.next a:hover, .next a:focus-visible { transform: none; opacity: 1; box-shadow: 0 0 0 2px var(--ink); }
+.next img, .next video, .next .ph { display: block; width: 100%; border-radius: 0; }
+@media (max-width: 1180px) { .next { display: block; } }
+@media (max-width: 719px) { .next { display: none; } }
+@media (prefers-reduced-motion: reduce) { .climb { animation: none; } .next { overflow-y: auto; scrollbar-width: none; } }
 </style>
 </head>
 <body>
@@ -759,14 +778,18 @@ body { padding-bottom: 0; }
     paint(v.category);
     $('#amb').style.backgroundImage = v.poster ? `url("${v.fallback || v.poster}")` : 'none';
     $('#count').textContent = `${i + 1} / ${state.queue.length}`;
-    const up = state.queue.slice(i + 1, i + 5);
-    $('#next').innerHTML = up.length ? '<h3>Up next</h3>' + up.map(u => `<a href="#v-${u.id}" data-jump="${u.id}">${pic(u) || '<span class="ph"></span>'}<b dir="auto">${esc(u.title)}</b></a>`).join('') : '';
+/* the other videos climb the right edge, bottom to top, until one is picked */
+    const up = [...state.queue.slice(i + 1), ...state.queue.slice(0, i)];
+    const thumb = (u, dup) => `<a href="#v-${u.id}" data-jump="${u.id}" ${dup ? 'aria-hidden="true" tabindex="-1"' : `aria-label="${esc(u.title)}"`}>${pic(u) || '<span class="ph"></span>'}</a>`;
+    const times = calm ? 1 : Math.max(2, Math.ceil(10 / Math.max(up.length, 1)));
+    const half = Array.from({ length: times }, (_, k) => up.map(u => thumb(u, k > 0)).join('')).join('');
+    $('#next').innerHTML = up.length ? `<div class="climb" style="--secs:${(up.length * times * 2.2).toFixed(1)}s">${half}${calm ? '' : up.map(u => thumb(u, true)).join('').repeat(times)}</div>` : '';
     history.replaceState(null, '', '#v-' + v.id);
   }
   const watch = new IntersectionObserver(es => { for (const en of es) if (en.isIntersecting) setActive($$('.reel', feed).indexOf(en.target)); }, { root: feed, threshold: .6 });
   const now = () => $$('.reel', feed)[state.active];
   const go = d => $$('.reel', feed)[state.active + d]?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
-  const drawSound = () => { const b = $('#sound'); b.setAttribute('aria-pressed', String(!state.muted)); b.innerHTML = (state.muted ? I.off : I.on) + `<span>${state.muted ? 'Sound off' : 'Sound on'}</span>`; };
+  const drawSound = () => { const b = $('#sound'); b.setAttribute('aria-pressed', String(!state.muted)); b.setAttribute('aria-label', state.muted ? 'Turn sound on' : 'Turn sound off'); b.innerHTML = state.muted ? I.off : I.on; };
   const toggleSound = () => { state.muted = !state.muted; drawSound(); const r = now(); if (r) apply(r); };
   const togglePlay = () => { const r = now(); if (!r) return; r.want = !r.want; if (r.player?.yt) r.classList.toggle('paused', !r.want); apply(r); };
 
