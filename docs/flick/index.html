@@ -347,6 +347,9 @@ body { padding-bottom: 0; }
 @media (max-width: 1180px) { .next { display: block; } }
 @media (max-width: 719px) { .next { display: none; } }
 @media (prefers-reduced-motion: reduce) { .climb { animation: none; } .next { overflow-y: auto; scrollbar-width: none; } }
+/* once a thumbnail is picked the column stands still; it can still be scrolled by hand */
+.next.still .climb { animation: none; }
+.next.still { overflow-y: auto; scrollbar-width: none; }
 
 /* ---------- player without a sound button, larger climbing thumbnails, the next video faint behind ---------- */
 #sound { display: none; }
@@ -825,7 +828,7 @@ body { padding-bottom: 0; }
     watch.disconnect(); state.active = -1;
     feed.innerHTML = state.queue.map(shell).join('');
     $$('#home video').forEach(v => v.pause());
-    music(false);
+    music(false); $('#next').classList.remove('still');
     document.body.classList.add('playing'); $('#home').inert = true; player.hidden = false;
     drawSound(); $('#auto').setAttribute('aria-pressed', String(state.auto));
     const reels = $$('.reel', feed);
@@ -871,6 +874,7 @@ body { padding-bottom: 0; }
   });
   $('#next').addEventListener('click', e => {
     const a = e.target.closest('[data-jump]'); if (!a) return; e.preventDefault();
+    $('#next').classList.add('still');
     $(`.reel[data-id="${CSS.escape(a.dataset.jump)}"]`, feed)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   });
   $('#back').addEventListener('click', () => { history.pushState(null, '', '#top'); hide(); });
