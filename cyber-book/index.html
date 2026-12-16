@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guarding the Digital Frontier — A Practical Guide to Cybersecurity</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root{
+    --bg:#0e1017; --paper:#14171f; --ink:#e9ecf3; --muted:#9aa3b4; --line:#262b38;
+    --accent:#4ea1ff; --accent2:#19c2a0; --gold:#f3c969;
+    --serif:Georgia,"Times New Roman",serif;
+    --sans:"Helvetica Neue",Arial,"Segoe UI",system-ui,sans-serif;
+    --pageW:720px;
+  }
+  [data-theme="light"]{
+    --bg:#eef1f6; --paper:#ffffff; --ink:#1a2130; --muted:#5c6679; --line:#e2e7f0;
+    --accent:#2563eb; --accent2:#0e9f84;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+  /* ---------- top bar ---------- */
+  .bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .bar .t{font-weight:800;font-size:15px;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .sp{flex:1}
+  .bar button{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+  .bar button:hover{background:var(--paper);color:var(--ink)}
+  .bar svg{width:19px;height:19px}
+  .progress{position:absolute;left:0;bottom:-1px;height:2px;background:var(--accent);width:0;transition:width .25s}
+
+  /* ---------- views ---------- */
+  .view{display:none}
+  .view.on{display:block}
+
+  /* ---------- cover ---------- */
+  #cover{min-height:calc(100vh - 56px);display:grid;place-items:center;padding:30px 18px;
+    background:radial-gradient(900px 500px at 80% -10%,rgba(78,161,255,.22),transparent 60%),
+               radial-gradient(700px 500px at 0% 110%,rgba(25,194,160,.16),transparent 55%)}
+  .cover-card{width:100%;max-width:440px;aspect-ratio:3/4.3;border-radius:20px;overflow:hidden;position:relative;
+    background:linear-gradient(160deg,#10263f,#0b0f18);border:1px solid #243247;box-shadow:0 40px 90px -35px rgba(0,0,0,.8);
+    display:flex;flex-direction:column;justify-content:space-between;padding:30px}
+  .cover-card .glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 28%,rgba(78,161,255,.28),transparent 58%);pointer-events:none}
+  .cover-card .shield{position:absolute;top:50%;left:50%;transform:translate(-50%,-52%);width:200px;height:200px;opacity:.95}
+  .cover-top{position:relative;z-index:2}
+  .cover-top .kicker{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:800}
+  .cover-bottom{position:relative;z-index:2}
+  .cover-bottom h1{font-family:var(--serif);font-size:34px;line-height:1.08;color:#fff;letter-spacing:-.5px}
+  .cover-bottom .sub{color:#aebdd0;margin-top:12px;font-size:14px;line-height:1.5}
+  .cover-bottom .by{margin-top:18px;font-size:13px;color:#8aa0bb;letter-spacing:.5px}
+  .open-btn{margin-top:24px;display:inline-flex;align-items:center;gap:9px;background:var(--accent);color:#06101f;font-weight:800;padding:13px 22px;border-radius:999px;font-size:15px}
+  .open-btn:hover{filter:brightness(1.08)}
+
+  /* ---------- TOC ---------- */
+  .wrap{max-width:var(--pageW);margin:0 auto;padding:30px 20px 90px}
+  .toc h2{font-family:var(--serif);font-size:28px;margin-bottom:4px}
+  .toc .lead{color:var(--muted);font-size:14px;margin-bottom:22px}
+  .toc ol{list-style:none}
+  .toc li{display:flex;align-items:center;gap:14px;padding:15px 14px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;cursor:pointer;background:var(--paper);transition:.15s}
+  .toc li:hover{border-color:var(--accent);transform:translateX(4px)}
+  .toc .n{width:34px;height:34px;border-radius:9px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);display:grid;place-items:center;font-weight:800;flex:none}
+  .toc .ct{font-weight:700;font-size:15px}
+  .toc .cm{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+  /* ---------- reader ---------- */
+  .reader{max-width:var(--pageW);margin:0 auto;padding:34px 22px 120px}
+  .chip{display:inline-block;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+  .reader h2{font-family:var(--serif);font-size:30px;line-height:1.12;letter-spacing:-.5px;margin-bottom:20px}
+  .reader h3{font-family:var(--serif);font-size:20px;margin:26px 0 10px}
+  .reader p{font-family:var(--serif);font-size:17.5px;line-height:1.72;color:var(--ink);margin-bottom:16px}
+  .reader ul{margin:0 0 16px 2px;padding:0;list-style:none}
+  .reader li{font-family:var(--serif);font-size:17px;line-height:1.6;margin:0 0 9px 0;padding-left:24px;position:relative}
+  .reader li::before{content:"";position:absolute;left:4px;top:11px;width:7px;height:7px;border-radius:2px;background:var(--accent2)}
+  .reader .callout{border:1px solid var(--line);border-left:4px solid var(--gold);background:var(--paper);padding:14px 16px;border-radius:10px;margin:18px 0}
+  .reader .callout b{color:var(--gold)}
+  .reader .callout p{font-size:15px;margin:0}
+  .reader .art{width:100%;height:150px;margin:6px 0 22px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:var(--paper)}
+  .reader .art svg{width:100%;height:100%}
+
+  .navrow{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;max-width:var(--pageW);margin:0 auto;padding:12px 20px 16px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+  .navrow button{flex:1;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .navrow button:hover:not(:disabled){border-color:var(--accent)}
+  .navrow button:disabled{opacity:.4;cursor:default}
+  .navrow button.primary{background:var(--accent);color:#06101f;border-color:var(--accent)}
+
+  /* ---------- search ---------- */
+  .search{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(6px);display:none;padding:70px 18px}
+  .search.on{display:block}
+  .search .box{max-width:560px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .search input{width:100%;padding:16px 18px;font-size:16px;border:none;background:transparent;color:var(--ink);font-family:inherit;outline:none;border-bottom:1px solid var(--line)}
+  .search .res{max-height:50vh;overflow:auto}
+  .search .r{padding:13px 18px;border-bottom:1px solid var(--line);cursor:pointer}
+  .search .r:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .search .r .rt{font-weight:700;font-size:14px}
+  .search .r .rs{color:var(--muted);font-size:13px;margin-top:3px}
+  .search .r mark{background:color-mix(in srgb,var(--gold) 45%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+  .search .empty{padding:22px 18px;color:var(--muted);font-size:14px;text-align:center}
+</style>
+</head>
+<body data-theme="dark">
+
+<div class="bar">
+  <button id="homeBtn" title="Cover" aria-label="Cover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></button>
+  <button id="tocBtn" title="Contents" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+  <div class="t" id="barTitle">Guarding the Digital Frontier</div>
+  <div class="sp"></div>
+  <button id="searchBtn" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+  <button id="themeBtn" title="Theme" aria-label="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  <div class="progress" id="progress"></div>
+</div>
+
+<!-- COVER -->
+<section class="view on" id="cover">
+  <div class="cover-card">
+    <div class="glow"></div>
+    <svg class="shield" viewBox="0 0 120 120" fill="none">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#4ea1ff"/><stop offset="1" stop-color="#19c2a0"/></linearGradient></defs>
+      <path d="M60 10 L100 24 V58 C100 84 82 102 60 110 C38 102 20 84 20 58 V24 Z" stroke="url(#g1)" stroke-width="3" fill="rgba(78,161,255,.08)"/>
+      <path d="M44 60 l11 11 l22 -24" stroke="url(#g1)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>
+    <div class="cover-top"><span class="kicker">A Practical Guide</span></div>
+    <div class="cover-bottom">
+      <h1>Guarding the<br>Digital Frontier</h1>
+      <div class="sub">Understand the threats, master the defenses, and build habits that keep people and data safe.</div>
+      <div class="by">Cybersecurity · Field Guide Edition</div>
+      <button class="open-btn" id="openBtn">Open the book
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- TOC -->
+<section class="view" id="tocView">
+  <div class="wrap toc">
+    <h2>Contents</h2>
+    <div class="lead">Nine chapters, from first principles to a personal security checklist.</div>
+    <ol id="tocList"></ol>
+  </div>
+</section>
+
+<!-- READER -->
+<section class="view" id="readerView">
+  <div class="reader" id="readerBody"></div>
+  <div class="navrow">
+    <button id="prevBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Previous</button>
+    <button id="nextBtn" class="primary">Next <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div>
+</section>
+
+<!-- SEARCH -->
+<div class="search" id="searchOv">
+  <div class="box">
+    <input id="searchInput" type="text" placeholder="Search the book…" autocomplete="off">
+    <div class="res" id="searchRes"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(s){return document.querySelector(s)};
+
+  /* ============ book content ============ */
+  var art={
+    net:'<svg viewBox="0 0 400 150" fill="none"><rect width="400" height="150" fill="transparent"/><g stroke="#4ea1ff" stroke-width="1.5" opacity=".8"><circle cx="200" cy="75" r="16" fill="rgba(78,161,255,.15)"/><circle cx="90" cy="40" r="9"/><circle cx="90" cy="110" r="9"/><circle cx="310" cy="40" r="9"/><circle cx="310" cy="110" r="9"/><path d="M106 44 L184 70 M106 106 L184 80 M216 70 L294 44 M216 80 L294 106"/></g></svg>',
+    lock:'<svg viewBox="0 0 400 150" fill="none"><g stroke="#19c2a0" stroke-width="2"><rect x="168" y="66" width="64" height="48" rx="7" fill="rgba(25,194,160,.12)"/><path d="M180 66 v-12 a20 20 0 0 1 40 0 v12"/><circle cx="200" cy="88" r="5" fill="#19c2a0"/><path d="M200 93 v10"/></g></svg>',
+    bug:'<svg viewBox="0 0 400 150" fill="none"><g stroke="#f3c969" stroke-width="2"><ellipse cx="200" cy="80" rx="26" ry="32" fill="rgba(243,201,105,.12)"/><path d="M200 48 v-12 M186 40 l-8 -8 M214 40 l8 -8 M174 70 h-20 M226 70 h20 M174 90 h-20 M226 90 h20 M174 108 l-14 10 M226 108 l14 10"/></g></svg>',
+    key:'<svg viewBox="0 0 400 150" fill="none"><g stroke="#4ea1ff" stroke-width="2"><circle cx="160" cy="75" r="22" fill="rgba(78,161,255,.12)"/><path d="M182 75 H250 M232 75 v18 M250 75 v14"/></g></svg>',
+    eye:'<svg viewBox="0 0 400 150" fill="none"><g stroke="#19c2a0" stroke-width="2"><path d="M150 75 C170 55 230 55 250 75 C230 95 170 95 150 75 Z" fill="rgba(25,194,160,.1)"/><circle cx="200" cy="75" r="9"/></g></svg>',
+    alert:'<svg viewBox="0 0 400 150" fill="none"><g stroke="#f3c969" stroke-width="2"><path d="M200 48 L232 108 H168 Z" fill="rgba(243,201,105,.12)"/><path d="M200 70 v18 M200 98 v.5"/></g></svg>',
+    gear:'<svg viewBox="0 0 400 150" fill="none"><g stroke="#4ea1ff" stroke-width="2"><circle cx="200" cy="75" r="18" fill="rgba(78,161,255,.12)"/><g stroke-linecap="round"><path d="M200 45 v-12 M200 117 v-12 M170 75 h-12 M242 75 h12 M179 54 l-9-9 M221 96 l9 9 M221 54 l9-9 M179 96 l-9 9"/></g></g></svg>',
+    doc:'<svg viewBox="0 0 400 150" fill="none"><g stroke="#19c2a0" stroke-width="2"><rect x="168" y="42" width="64" height="66" rx="6" fill="rgba(25,194,160,.1)"/><path d="M180 60 h40 M180 74 h40 M180 88 h26"/></g></svg>',
+    check:'<svg viewBox="0 0 400 150" fill="none"><g stroke="#4ea1ff" stroke-width="2.5"><circle cx="200" cy="75" r="30" fill="rgba(78,161,255,.1)"/><path d="M186 76 l9 9 l20 -22" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'
+  };
+
+  var CH=[
+    {t:"What Is Cybersecurity?",m:"First principles and the CIA triad",a:art.net,h:
+      '<p>Cybersecurity is the practice of protecting systems, networks, data, and people from digital attack, damage, or unauthorized access. It is not a single product you buy once — it is a continuous discipline of reducing risk to an acceptable level.</p>'+
+      '<h3>The CIA Triad</h3>'+
+      '<p>Almost every security decision serves one of three goals, known together as the CIA triad:</p>'+
+      '<ul><li><b>Confidentiality</b> — only the right people can see the data.</li>'+
+      '<li><b>Integrity</b> — the data is accurate and has not been tampered with.</li>'+
+      '<li><b>Availability</b> — the data and systems are there when they are needed.</li></ul>'+
+      '<p>A ransomware attack breaks availability and integrity; a leaked database breaks confidentiality. Naming which pillar is threatened helps you choose the right defense.</p>'+
+      '<div class="callout"><p><b>Key idea:</b> Security is risk management, not perfection. The goal is to make a successful attack expensive, slow, and loud enough that it fails or is caught.</p></div>'},
+
+    {t:"The Threat Landscape",m:"Who attacks, and how",a:art.bug,h:
+      '<p>To defend well, you must know what you are defending against. Most real-world attacks come from a small set of repeatable techniques — not Hollywood genius.</p>'+
+      '<h3>Common attack types</h3>'+
+      '<ul><li><b>Phishing</b> — fake emails or messages that trick you into clicking a link or giving up credentials. The most common entry point by far.</li>'+
+      '<li><b>Malware</b> — malicious software: viruses, trojans, spyware, and worms.</li>'+
+      '<li><b>Ransomware</b> — malware that encrypts your files and demands payment.</li>'+
+      '<li><b>Credential theft</b> — stolen or reused passwords used to log in as you.</li>'+
+      '<li><b>Denial of service (DoS)</b> — flooding a service so real users cannot reach it.</li></ul>'+
+      '<h3>Who is behind them</h3>'+
+      '<p>Attackers range from opportunistic criminals running automated scans, to organized groups selling ransomware-as-a-service, to insiders who already have access. Most breaches are financially motivated and rely on a human mistake rather than a technical zero-day.</p>'+
+      '<div class="callout"><p><b>Remember:</b> You are rarely targeted as an individual first — you are usually caught in a wide, automated net. Basic hygiene removes you from the easy-target pool.</p></div>'},
+
+    {t:"Passwords & Authentication",m:"Proving who you are, safely",a:art.key,h:
+      '<p>Passwords remain the front door to most accounts, and weak or reused passwords cause a large share of breaches. The fix is not "harder" passwords you can memorize — it is better tools and a second factor.</p>'+
+      '<h3>Three rules that matter most</h3>'+
+      '<ul><li><b>Use a password manager</b> — it generates and stores a long, unique password for every account so you never reuse one.</li>'+
+      '<li><b>Turn on multi-factor authentication (MFA)</b> — a second step (an app code or security key) stops an attacker who already has your password.</li>'+
+      '<li><b>Prefer length over complexity</b> — a 16-character passphrase beats "P@ss1!" every time.</li></ul>'+
+      '<h3>About those codes</h3>'+
+      '<p>App-based codes (authenticator apps) and hardware keys are far stronger than SMS codes, which can be intercepted through SIM-swapping. If an account offers a hardware security key, use it for your most important logins.</p>'+
+      '<div class="callout"><p><b>Do this today:</b> Enable MFA on your email first. Email is the master key — password resets for everything else arrive there.</p></div>'},
+
+    {t:"Network & Device Security",m:"Hardening the machines you use",a:art.gear,h:
+      '<p>Your devices and the networks they join are the terrain of the fight. A few consistent habits close the doors attackers walk through most often.</p>'+
+      '<h3>Keep software updated</h3>'+
+      '<p>Most breaches exploit known vulnerabilities that already have a patch. Enabling automatic updates for your operating system, browser, and apps is one of the highest-impact, lowest-effort defenses you have.</p>'+
+      '<h3>Network basics</h3>'+
+      '<ul><li>Change default router passwords and use WPA3 (or WPA2) Wi-Fi encryption.</li>'+
+      '<li>Treat public Wi-Fi as untrusted — avoid logging into sensitive accounts on it, or use a trusted VPN.</li>'+
+      '<li>Use a firewall; most operating systems include one — keep it on.</li></ul>'+
+      '<h3>Device hygiene</h3>'+
+      '<ul><li>Lock screens with a PIN or biometric and enable full-disk encryption.</li>'+
+      '<li>Only install apps from trusted sources, and review the permissions they ask for.</li></ul>'+
+      '<div class="callout"><p><b>Key idea:</b> Patching is boring and it wins. An attacker with a six-month-old exploit and an unpatched laptop needs no skill at all.</p></div>'},
+
+    {t:"Data Protection & Encryption",m:"Keeping information safe at rest and in transit",a:art.lock,h:
+      '<p>Data is the prize in most attacks. Protecting it means controlling who can read it, proving it has not changed, and being able to get it back.</p>'+
+      '<h3>Encryption, briefly</h3>'+
+      '<p>Encryption scrambles data so that only someone with the key can read it. Two places matter: <b>in transit</b> (HTTPS, the padlock in your browser) and <b>at rest</b> (full-disk encryption on laptops and phones). Both should be on by default.</p>'+
+      '<h3>The 3-2-1 backup rule</h3>'+
+      '<ul><li><b>3</b> copies of important data,</li>'+
+      '<li><b>2</b> different types of media,</li>'+
+      '<li><b>1</b> copy kept off-site or offline.</li></ul>'+
+      '<p>An offline backup is your best defense against ransomware: if your files are encrypted by an attacker, you simply restore them.</p>'+
+      '<div class="callout"><p><b>Test it:</b> A backup you have never restored from is a hope, not a backup. Practice a restore before you need one.</p></div>'},
+
+    {t:"Social Engineering & the Human Factor",m:"Why attackers target people, not code",a:art.alert,h:
+      '<p>The easiest system to hack is often the person using it. Social engineering manipulates trust, urgency, and fear to make you act against your own interest.</p>'+
+      '<h3>The emotional levers</h3>'+
+      '<ul><li><b>Urgency</b> — "Your account will be closed in 24 hours."</li>'+
+      '<li><b>Authority</b> — a message that pretends to be your boss, bank, or IT team.</li>'+
+      '<li><b>Reward</b> — "You have won a prize, just confirm your details."</li>'+
+      '<li><b>Fear</b> — "We detected suspicious activity, verify now."</li></ul>'+
+      '<h3>How to resist</h3>'+
+      '<p>Slow down. Legitimate organizations do not ask for passwords, PINs, or one-time codes by phone or email. When in doubt, stop and verify through an official channel you look up yourself — never the number or link in the message.</p>'+
+      '<div class="callout"><p><b>Golden rule:</b> If a message makes you feel you must act <i>right now</i>, that feeling is the attack. Pause and verify.</p></div>'},
+
+    {t:"Incident Response & Recovery",m:"What to do when something goes wrong",a:art.eye,h:
+      '<p>Assume that, eventually, something will go wrong. A calm, rehearsed response limits the damage far more than panic.</p>'+
+      '<h3>The response lifecycle</h3>'+
+      '<ul><li><b>Prepare</b> — know who to call and where your backups are, before an incident.</li>'+
+      '<li><b>Detect</b> — notice the signs: strange logins, locked files, unexpected emails sent from your account.</li>'+
+      '<li><b>Contain</b> — disconnect the affected device from the network to stop the spread.</li>'+
+      '<li><b>Eradicate</b> — remove the malware or close the hole that was used.</li>'+
+      '<li><b>Recover</b> — restore from clean backups and reset credentials.</li>'+
+      '<li><b>Learn</b> — write down what happened and fix the root cause.</li></ul>'+
+      '<h3>First moves if you are breached</h3>'+
+      '<p>Change the password of the affected account from a <i>different</i>, trusted device, enable MFA if it was off, and alert your IT or security team. For a suspected ransomware infection, disconnect immediately — do not shut down, as that can destroy useful evidence.</p>'+
+      '<div class="callout"><p><b>Key idea:</b> The first hour decides the size of the incident. A written plan turns a crisis into a checklist.</p></div>'},
+
+    {t:"Governance & Frameworks",m:"Turning good habits into a system",a:art.doc,h:
+      '<p>For organizations, security cannot rely on individual effort. Frameworks turn scattered good practices into a repeatable, auditable program with clear ownership.</p>'+
+      '<h3>Widely used frameworks</h3>'+
+      '<ul><li><b>NCA ECC</b> — the Essential Cybersecurity Controls from Saudi Arabia\'s National Cybersecurity Authority: five domains covering governance, defense, resilience, third-party/cloud, and industrial control systems.</li>'+
+      '<li><b>ISO/IEC 27001</b> — an international standard for an Information Security Management System (ISMS).</li>'+
+      '<li><b>NIST CSF</b> — a flexible framework built around five functions: Identify, Protect, Detect, Respond, Recover.</li></ul>'+
+      '<h3>What good governance looks like</h3>'+
+      '<ul><li>Clear roles and accountability, from the board down.</li>'+
+      '<li>Written policies that people actually read and follow.</li>'+
+      '<li>Regular risk assessments, audits, and awareness training.</li>'+
+      '<li>Measured compliance — you cannot improve what you do not track.</li></ul>'+
+      '<div class="callout"><p><b>Tip:</b> Start by mapping your controls to one framework and scoring each as applied, partially applied, or not applied. The gaps become your roadmap.</p></div>'},
+
+    {t:"Your Personal Security Checklist",m:"Ten habits that cover most of the risk",a:art.check,h:
+      '<p>Security is the sum of small, consistent habits. If you do nothing else from this book, do these.</p>'+
+      '<ul><li>Use a password manager and a unique password everywhere.</li>'+
+      '<li>Turn on multi-factor authentication — email first.</li>'+
+      '<li>Enable automatic updates on every device.</li>'+
+      '<li>Keep an offline backup and test restoring it.</li>'+
+      '<li>Lock devices and turn on disk encryption.</li>'+
+      '<li>Pause before clicking links or opening unexpected attachments.</li>'+
+      '<li>Never share passwords, PINs, or one-time codes — no one legitimate asks.</li>'+
+      '<li>Verify urgent requests through an official channel you look up yourself.</li>'+
+      '<li>Review app permissions and remove what you do not use.</li>'+
+      '<li>Treat public Wi-Fi as untrusted.</li></ul>'+
+      '<div class="callout"><p><b>Final word:</b> You do not need to be perfect — you need to be a harder target than the next one. These habits make you exactly that.</p></div>'}
+  ];
+
+  /* ============ state & views ============ */
+  var cur=0, KEY="cyberbook_pos_v1";
+  function show(id){["cover","tocView","readerView"].forEach(function(v){$("#"+v).classList.toggle("on",v===id)});window.scrollTo(0,0);}
+
+  function buildTOC(){
+    var ol=$("#tocList");ol.innerHTML="";
+    CH.forEach(function(c,i){
+      var li=document.createElement("li");
+      li.innerHTML='<span class="n">'+(i+1)+'</span><span><span class="ct">'+c.t+'</span><div class="cm">'+c.m+'</div></span>';
+      li.addEventListener("click",function(){openCh(i)});
+      ol.appendChild(li);
+    });
+  }
+
+  function openCh(i){
+    cur=Math.max(0,Math.min(CH.length-1,i));
+    var c=CH[cur];
+    $("#readerBody").innerHTML=
+      '<span class="chip">Chapter '+(cur+1)+' of '+CH.length+'</span>'+
+      '<h2>'+c.t+'</h2>'+
+      '<div class="art">'+c.a+'</div>'+ c.h;
+    $("#prevBtn").disabled=(cur===0);
+    var nb=$("#nextBtn");
+    if(cur===CH.length-1){nb.innerHTML='Finish ✓';}
+    else{nb.innerHTML='Next <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';}
+    $("#progress").style.width=((cur+1)/CH.length*100)+"%";
+    try{localStorage.setItem(KEY,String(cur))}catch(e){}
+    show("readerView");
+  }
+
+  /* ============ search ============ */
+  function strip(h){var d=document.createElement("div");d.innerHTML=h;return (d.textContent||"")}
+  function runSearch(q){
+    var res=$("#searchRes");res.innerHTML="";q=q.trim();
+    if(!q){res.innerHTML='<div class="empty">Type to search across all chapters.</div>';return}
+    var rx;try{rx=new RegExp("("+q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig")}catch(e){return}
+    var hits=0;
+    CH.forEach(function(c,i){
+      var text=c.t+". "+strip(c.h);
+      var idx=text.toLowerCase().indexOf(q.toLowerCase());
+      if(idx>-1){
+        hits++;
+        var s=Math.max(0,idx-30),snippet=(s>0?"…":"")+text.slice(s,idx+q.length+60).replace(rx,"<mark>$1</mark>")+"…";
+        var d=document.createElement("div");d.className="r";
+        d.innerHTML='<div class="rt">'+(i+1)+'. '+c.t+'</div><div class="rs">'+snippet+'</div>';
+        d.addEventListener("click",function(){closeSearch();openCh(i)});
+        res.appendChild(d);
+      }
+    });
+    if(!hits)res.innerHTML='<div class="empty">No matches for “'+strip(q)+'”.</div>';
+  }
+  function openSearch(){$("#searchOv").classList.add("on");$("#searchInput").value="";runSearch("");setTimeout(function(){$("#searchInput").focus()},50)}
+  function closeSearch(){$("#searchOv").classList.remove("on")}
+
+  /* ============ theme ============ */
+  function toggleTheme(){
+    var b=document.body,now=b.getAttribute("data-theme")==="dark"?"light":"dark";
+    b.setAttribute("data-theme",now);try{localStorage.setItem("cyberbook_theme",now)}catch(e){}
+  }
+
+  /* ============ wire ============ */
+  $("#openBtn").addEventListener("click",function(){ var saved=0;try{saved=parseInt(localStorage.getItem(KEY)||"0",10)||0}catch(e){} if(saved>0){openCh(saved)}else{buildTOC();show("tocView")} });
+  $("#homeBtn").addEventListener("click",function(){show("cover")});
+  $("#tocBtn").addEventListener("click",function(){buildTOC();show("tocView")});
+  $("#prevBtn").addEventListener("click",function(){openCh(cur-1)});
+  $("#nextBtn").addEventListener("click",function(){ if(cur===CH.length-1){buildTOC();show("tocView")}else{openCh(cur+1)} });
+  $("#searchBtn").addEventListener("click",openSearch);
+  $("#searchOv").addEventListener("click",function(e){if(e.target===$("#searchOv"))closeSearch()});
+  $("#searchInput").addEventListener("input",function(e){runSearch(e.target.value)});
+  $("#themeBtn").addEventListener("click",toggleTheme);
+  document.addEventListener("keydown",function(e){
+    if($("#searchOv").classList.contains("on")){if(e.key==="Escape")closeSearch();return}
+    if($("#readerView").classList.contains("on")){
+      if(e.key==="ArrowRight"||e.key==="ArrowDown"){if(cur<CH.length-1)openCh(cur+1)}
+      if(e.key==="ArrowLeft"||e.key==="ArrowUp"){if(cur>0)openCh(cur-1)}
+    }
+    if((e.key==="/"||((e.ctrlKey||e.metaKey)&&e.key==="k"))){e.preventDefault();openSearch()}
+  });
+
+  try{var th=localStorage.getItem("cyberbook_theme");if(th)document.body.setAttribute("data-theme",th)}catch(e){}
+  buildTOC();
+})();
+</script>
+</body>
+</html>
