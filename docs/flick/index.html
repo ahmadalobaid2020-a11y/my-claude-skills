@@ -479,7 +479,7 @@ body { padding-bottom: 0; }
     seen = [{ id, at: at ?? old?.at ?? 0.03 }, ...seen.filter(s => s.id !== id)].slice(0, 30);
     store.set('seen', seen);
   };
-  const state = { cat: 'All', q: '', list: videos, spot: [], at: 0, muted: true, auto: store.get('auto', true), queue: videos, active: -1 };
+  const state = { cat: 'All', q: '', list: videos, spot: [], at: 0, muted: false, auto: store.get('auto', true), queue: videos, active: -1 };
   let toastT;
   const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); };
 
