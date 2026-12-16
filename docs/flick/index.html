@@ -339,7 +339,8 @@ body { padding-bottom: 0; }
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
 }
 .climb { animation: climb var(--secs, 30s) linear infinite; }
-.next:hover .climb, .next:focus-within .climb { animation-play-state: paused; }
+/* pause under a mouse only: on touch screens hover sticks after a tap and would freeze the column */
+@media (hover: hover) { .next:hover .climb, .next:focus-within .climb { animation-play-state: paused; } }
 @keyframes climb { to { transform: translateY(-50%); } }
 .next a, .next a:nth-of-type(n) { display: block; padding: 0; margin: 0 0 10px; border: 0; border-radius: 10px; overflow: hidden; background: #0f1738; animation: none; opacity: .8; transition: opacity .2s, box-shadow .2s; }
 .next a:hover, .next a:focus-visible { transform: none; opacity: 1; box-shadow: 0 0 0 2px var(--ink); }
@@ -347,9 +348,6 @@ body { padding-bottom: 0; }
 @media (max-width: 1180px) { .next { display: block; } }
 @media (max-width: 719px) { .next { display: none; } }
 @media (prefers-reduced-motion: reduce) { .climb { animation: none; } .next { overflow-y: auto; scrollbar-width: none; } }
-/* once a thumbnail is picked the column stands still; it can still be scrolled by hand */
-.next.still .climb { animation: none; }
-.next.still { overflow-y: auto; scrollbar-width: none; }
 
 /* ---------- player without a sound button, larger climbing thumbnails, the next video faint behind ---------- */
 #sound { display: none; }
@@ -828,7 +826,7 @@ body { padding-bottom: 0; }
     watch.disconnect(); state.active = -1;
     feed.innerHTML = state.queue.map(shell).join('');
     $$('#home video').forEach(v => v.pause());
-    music(false); $('#next').classList.remove('still');
+    music(false);
     document.body.classList.add('playing'); $('#home').inert = true; player.hidden = false;
     drawSound(); $('#auto').setAttribute('aria-pressed', String(state.auto));
     const reels = $$('.reel', feed);
@@ -874,7 +872,7 @@ body { padding-bottom: 0; }
   });
   $('#next').addEventListener('click', e => {
     const a = e.target.closest('[data-jump]'); if (!a) return; e.preventDefault();
-    $('#next').classList.add('still');
+    document.activeElement?.blur?.();
     $(`.reel[data-id="${CSS.escape(a.dataset.jump)}"]`, feed)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   });
   $('#back').addEventListener('click', () => { history.pushState(null, '', '#top'); hide(); });
