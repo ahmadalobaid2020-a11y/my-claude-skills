@@ -217,6 +217,7 @@ body.playing { overflow: hidden; }
 .player-bar .btn { background: rgba(0, 0, 0, .62); border: 1px solid rgba(255, 255, 255, .14); color: #fff; backdrop-filter: blur(12px); }
 .player-bar .btn:hover { background: rgba(30, 38, 55, .9); }
 .player-bar .spacer { margin-inline-start: auto; }
+#back, #fs, #sound { display: none; }   /* leave with the browser's back or Esc; a tap on the video brings back held sound */
 .counter { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; padding: 6px 12px; border-radius: 8px; background: rgba(0, 0, 0, .5); }
 .step { position: absolute; z-index: 3; left: max(20px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
 .step .btn { width: 44px; height: 44px; padding: 0; background: rgba(0, 0, 0, .62); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(12px); }
@@ -432,9 +433,6 @@ window.REELS = [
       return;
     }
     let html = '';
-    const resumable = recent.filter(s => s.at < .95).slice(0, 12);
-    if (resumable.length) html += `<section class="section"><div class="section-head"><h2>Continue watching</h2><span>${resumable.length}</span></div>
-      <div class="lane">${resumable.map(s => card(byId.get(s.id), s.at)).join('')}</div></section>`;
     for (const c of categories) html += section(c, videos.filter(v => v.category === c), 'grid');
     shelves.innerHTML = html;
   }
