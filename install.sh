@@ -495,13 +495,36 @@ if command -v blender >/dev/null && command -v uvx >/dev/null && command -v clau
   claude mcp add blender --scope user -- uvx mcp-for-blender || echo "blender MCP registration failed: skipping"
 fi
 # pskoett-ai-skills (pskoett/pskoett-ai-skills, MIT): 18 workflow skills for coding agents (task framing, drift and
-# context checks, self-healing, verify-gate, simplify-and-harden, learnings and evals). Skills only: the plugin's
-# hooks (a reminder on every prompt and on every failed command) are not registered.
+# context checks, self-healing, verify-gate, simplify-and-harden, learnings and evals), plus its two self-improvement
+# hooks in ~/.claude/settings.json: a reminder on prompts that read as a correction or a failure, and one after a
+# failed Bash command.
 if git clone -q --depth 1 https://github.com/pskoett/pskoett-ai-skills.git "$tmp/pskoett-ai-skills"; then
   for d in "$tmp/pskoett-ai-skills"/plugin/skills/*/; do
     n=$(basename "$d")
     rm -rf ~/.claude/skills/"$n" && cp -r "$d" ~/.claude/skills/"$n"
   done
+  python3 - <<'PY' || echo "pskoett-ai-skills: hooks not registered"
+import json, os
+p = os.path.expanduser("~/.claude/settings.json")
+d = os.path.expanduser("~/.claude/skills/self-improvement/scripts")
+try:
+    s = json.load(open(p))
+except FileNotFoundError:
+    s = {}
+hooks = s.setdefault("hooks", {})
+for event, matcher, cmd in (
+    ("UserPromptSubmit", None, f'"{d}/activator.sh"'),
+    ("PostToolUseFailure", "Bash", f'"{d}/error-detector.sh" claude-code'),
+):
+    groups = hooks.setdefault(event, [])
+    if any(h.get("command") == cmd for g in groups for h in g.get("hooks", [])):
+        continue
+    g = {"hooks": [{"type": "command", "command": cmd}]}
+    if matcher:
+        g["matcher"] = matcher
+    groups.append(g)
+json.dump(s, open(p, "w"), indent=2)
+PY
 else
   echo "could not clone pskoett/pskoett-ai-skills: skipping"
 fi
