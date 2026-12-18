@@ -494,4 +494,15 @@ if command -v blender >/dev/null && command -v uvx >/dev/null && command -v clau
   && ! claude mcp get blender >/dev/null 2>&1; then
   claude mcp add blender --scope user -- uvx mcp-for-blender || echo "blender MCP registration failed: skipping"
 fi
+# pskoett-ai-skills (pskoett/pskoett-ai-skills, MIT): 18 workflow skills for coding agents (task framing, drift and
+# context checks, self-healing, verify-gate, simplify-and-harden, learnings and evals). Skills only: the plugin's
+# hooks (a reminder on every prompt and on every failed command) are not registered.
+if git clone -q --depth 1 https://github.com/pskoett/pskoett-ai-skills.git "$tmp/pskoett-ai-skills"; then
+  for d in "$tmp/pskoett-ai-skills"/plugin/skills/*/; do
+    n=$(basename "$d")
+    rm -rf ~/.claude/skills/"$n" && cp -r "$d" ~/.claude/skills/"$n"
+  done
+else
+  echo "could not clone pskoett/pskoett-ai-skills: skipping"
+fi
 echo "installed: $(ls skills | tr '\n' ' ')"
