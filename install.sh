@@ -539,4 +539,20 @@ if git clone -q --depth 1 https://github.com/iart-ai/motion-skills.git "$tmp/mot
 else
   echo "could not clone iart-ai/motion-skills: skipping"
 fi
+# claude-video-vision (jordanrendric/claude-video-vision, MIT): Claude watches a video file or YouTube URL, frames via
+# ffmpeg and audio via Gemini, local Whisper or OpenAI. The skill, its two commands and its agent are copied, and its
+# MCP server (the npm package, run with npx) is registered. Audio through Gemini needs GEMINI_API_KEY.
+if git clone -q --depth 1 https://github.com/jordanrendric/claude-video-vision.git "$tmp/claude-video-vision"; then
+  rm -rf ~/.claude/skills/video-perception
+  cp -r "$tmp/claude-video-vision/skills/video-perception" ~/.claude/skills/video-perception
+  mkdir -p ~/.claude/commands ~/.claude/agents
+  cp "$tmp/claude-video-vision"/commands/*.md ~/.claude/commands/
+  cp "$tmp/claude-video-vision"/agents/*.md ~/.claude/agents/
+  if command -v claude >/dev/null && command -v npx >/dev/null && ! claude mcp get claude-video-vision >/dev/null 2>&1; then
+    claude mcp add claude-video-vision --scope user -- npx -y claude-video-vision@latest \
+      || echo "claude-video-vision MCP registration failed"
+  fi
+else
+  echo "could not clone jordanrendric/claude-video-vision: skipping"
+fi
 echo "installed: $(ls skills | tr '\n' ' ')"
