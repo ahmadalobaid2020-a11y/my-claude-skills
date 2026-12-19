@@ -528,4 +528,15 @@ PY
 else
   echo "could not clone pskoett/pskoett-ai-skills: skipping"
 fi
+# motion-skills (iart-ai/motion-skills, MIT): 10 motion graphics skills (explainer video, chart animation, animated
+# infographic, talking-head b-roll, lower thirds, Remotion video, canvas animation, repo launch video, art direction,
+# animation principles).
+if git clone -q --depth 1 https://github.com/iart-ai/motion-skills.git "$tmp/motion-skills"; then
+  for d in "$tmp/motion-skills"/skills/*/; do
+    n=$(basename "$d")
+    rm -rf ~/.claude/skills/"$n" && cp -r "$d" ~/.claude/skills/"$n"
+  done
+else
+  echo "could not clone iart-ai/motion-skills: skipping"
+fi
 echo "installed: $(ls skills | tr '\n' ' ')"
