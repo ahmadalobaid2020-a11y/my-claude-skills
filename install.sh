@@ -65,6 +65,25 @@ if command -v uv >/dev/null && { command -v bun >/dev/null || [ -x ~/.bun/bin/bu
 else
   echo "uv or bun not found: skipping VoiceStudio"
 fi
+# Mimvox (tarpetos/mimvox): clone your own voice locally and speak text with it in 70 languages. Free for personal use
+# only (PolyForm Noncommercial); paid work needs its commercial licence. Only the package (mimvox-server, mimvox-mcp)
+# is installed here; scripts/mimvox-start.sh sets up the ~7.6 GB CPU runtime on first use and starts the server.
+MIMVOX_VERSION=0.13.2
+if [ "$(uname -sm)" = "Linux x86_64" ] && command -v apt-get >/dev/null; then
+  if ! command -v mimvox-server >/dev/null; then
+    if curl -fsSL --retry 3 -o "$tmp/mimvox.deb" \
+      "https://github.com/tarpetos/mimvox/releases/download/v$MIMVOX_VERSION/mimvox_${MIMVOX_VERSION}_amd64.deb"; then
+      apt-get install -y "$tmp/mimvox.deb" >/dev/null 2>&1 || echo "mimvox package install failed: skipping"
+    else
+      echo "could not download the mimvox package: skipping"
+    fi
+  fi
+  if command -v mimvox-mcp >/dev/null && command -v claude >/dev/null && ! claude mcp get mimvox >/dev/null 2>&1; then
+    claude mcp add mimvox --scope user -- "$(command -v mimvox-mcp)" || echo "mimvox MCP registration failed"
+  fi
+else
+  echo "not Linux x64 with apt: skipping Mimvox"
+fi
 # bang-motion (bangtutorial/bang-motion): cinematic HTML + GSAP motion graphics (openers, promos, explainers).
 # puppeteer is for its snap.mjs / export-frames.mjs; an existing Playwright Chromium is reused instead of a download.
 if git clone -q --depth 1 https://github.com/bangtutorial/bang-motion.git "$tmp/bang-motion"; then
