@@ -229,6 +229,14 @@ if git clone -q --depth 1 https://github.com/darkroomengineering/lenis.git "$tmp
 else
   echo "could not clone darkroomengineering/lenis: skipping"
 fi
+# Magic UI (magicuidesign/magicui, MIT): animated React components added through the shadcn registry (@magicui/*).
+# The skill is the project's own (skills/magic-ui): component choice, install steps, section recipes.
+if git clone -q --depth 1 https://github.com/magicuidesign/magicui.git "$tmp/magicui"; then
+  rm -rf ~/.claude/skills/magic-ui
+  cp -r "$tmp/magicui/skills/magic-ui" ~/.claude/skills/magic-ui
+else
+  echo "could not clone magicuidesign/magicui: skipping"
+fi
 # React Bits (DavidHDev/react-bits, MIT + Commons Clause): 215+ animated React components, copied into a project one
 # at a time. This repo's react-bits skill says how; only the list of free components is downloaded here.
 curl -fsSL https://raw.githubusercontent.com/DavidHDev/react-bits/main/public/llms.txt 2>/dev/null \
