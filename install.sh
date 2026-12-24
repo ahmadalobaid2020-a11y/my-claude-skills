@@ -198,6 +198,23 @@ if command -v claude >/dev/null; then
   { claude plugin marketplace add HKUDS/CLI-Anything && claude plugin install cli-anything; } >/dev/null 2>&1 \
     || echo "cli-anything plugin install failed: run '/plugin marketplace add HKUDS/CLI-Anything' then '/plugin install cli-anything'"
 fi
+# Game-Anything (HKUDS/Game-Anything, MIT): turns a topic into a playable browser game. It is workspace-based: the npm
+# package (the ga CLI and a project MCP server) and its specialist skills go into ~/game-anything; the skills are also
+# copied to ~/.claude/skills so any session can use them. Its own "init" stops when the Chromium download is blocked,
+# so the package and skills are installed directly and the browser download is attempted last.
+if command -v npm >/dev/null; then
+  mkdir -p ~/game-anything
+  if npm install --prefix ~/game-anything --ignore-scripts --no-audit --no-fund game-anything@latest >/dev/null 2>&1 \
+    && (cd ~/game-anything && node node_modules/game-anything/scripts/install-skills.mjs . >/dev/null 2>&1); then
+    for d in ~/game-anything/.claude/skills/*/; do
+      n=$(basename "$d"); rm -rf ~/.claude/skills/"$n"; cp -r "$d" ~/.claude/skills/"$n"
+    done
+    (cd ~/game-anything && npx --no-install playwright install chromium >/dev/null 2>&1) \
+      || echo "Game-Anything: Chromium download failed; run ga with GA_CHROMIUM_CHANNEL=chrome to use the installed Chrome"
+  else
+    echo "Game-Anything install failed: skipping"
+  fi
+fi
 # noor-tv (majedphotos/noor-tv): cleans an Android TV / Google TV over adb (disables, never uninstalls) and adds a
 # home screen with prayer times, adhan and reminders. Needs a laptop on the same Wi-Fi as the TV, so it cannot run
 # from a cloud session. The repo is kept in ~/noor-tv because the skill runs its tools/ and launcher-patch/ scripts.
