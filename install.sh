@@ -68,9 +68,9 @@ fi
 # Mimvox (tarpetos/mimvox): clone your own voice locally and speak text with it in 70 languages. Free for personal use
 # only (PolyForm Noncommercial); paid work needs its commercial licence. Only the package (mimvox-server, mimvox-mcp)
 # is installed here; scripts/mimvox-start.sh sets up the ~7.6 GB CPU runtime on first use and starts the server.
-MIMVOX_VERSION=0.13.2
+MIMVOX_VERSION=0.13.3
 if [ "$(uname -sm)" = "Linux x86_64" ] && command -v apt-get >/dev/null; then
-  if ! command -v mimvox-server >/dev/null; then
+  if [ "$(dpkg-query -W -f='${Version}' mimvox 2>/dev/null)" != "$MIMVOX_VERSION" ]; then
     if curl -fsSL --retry 3 -o "$tmp/mimvox.deb" \
       "https://github.com/tarpetos/mimvox/releases/download/v$MIMVOX_VERSION/mimvox_${MIMVOX_VERSION}_amd64.deb"; then
       apt-get install -y "$tmp/mimvox.deb" >/dev/null 2>&1 || echo "mimvox package install failed: skipping"
