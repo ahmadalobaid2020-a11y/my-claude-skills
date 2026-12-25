@@ -215,6 +215,11 @@ if command -v npm >/dev/null; then
     echo "Game-Anything install failed: skipping"
   fi
 fi
+# Reel Studio (mohamedabdou-ai/reel-studio, Apache-2.0): turns a recording or an idea into a 9:16 reel with Arabic
+# captions and motion. Windows 64-bit only: its own setup refuses to run elsewhere, so it cannot run from a cloud
+# session. The repo is kept in ~/reel-studio for reading its instructions; setup is run on a Windows computer.
+if [ -d ~/reel-studio/.git ]; then git -C ~/reel-studio pull -q --ff-only || true
+else git clone -q --depth 1 https://github.com/mohamedabdou-ai/reel-studio.git ~/reel-studio || echo "could not clone mohamedabdou-ai/reel-studio: skipping"; fi
 # noor-tv (majedphotos/noor-tv): cleans an Android TV / Google TV over adb (disables, never uninstalls) and adds a
 # home screen with prayer times, adhan and reminders. Needs a laptop on the same Wi-Fi as the TV, so it cannot run
 # from a cloud session. The repo is kept in ~/noor-tv because the skill runs its tools/ and launcher-patch/ scripts.
