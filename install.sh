@@ -216,10 +216,19 @@ if command -v npm >/dev/null; then
   fi
 fi
 # Reel Studio (mohamedabdou-ai/reel-studio, Apache-2.0): turns a recording or an idea into a 9:16 reel with Arabic
-# captions and motion. Windows 64-bit only: its own setup refuses to run elsewhere, so it cannot run from a cloud
-# session. The repo is kept in ~/reel-studio for reading its instructions; setup is run on a Windows computer.
+# captions and motion. Windows 64-bit only: its own setup refuses to run elsewhere, so it cannot render from a cloud
+# session. The repo is kept in ~/reel-studio and its two skills (reel-studio, social-captions) are installed from it.
+# The reel-studio skill links its guides relative to the studio folder, so the installed copy points at ~/reel-studio.
 if [ -d ~/reel-studio/.git ]; then git -C ~/reel-studio pull -q --ff-only || true
 else git clone -q --depth 1 https://github.com/mohamedabdou-ai/reel-studio.git ~/reel-studio || echo "could not clone mohamedabdou-ai/reel-studio: skipping"; fi
+if [ -f ~/reel-studio/.claude/skills/reel-studio/SKILL.md ]; then
+  rm -rf ~/.claude/skills/reel-studio; mkdir -p ~/.claude/skills/reel-studio
+  sed -e "s#\\.\\./\\.\\./\\.\\./#$HOME/reel-studio/#g" \
+      -e "s#Run commands from the studio root, three levels above this file\\.#The studio root is $HOME/reel-studio: run commands there. Its setup and render run on Windows 64-bit only; on Linux or macOS use the guides for planning and say that rendering needs a Windows computer.#" \
+      ~/reel-studio/.claude/skills/reel-studio/SKILL.md > ~/.claude/skills/reel-studio/SKILL.md
+  rm -rf ~/.claude/skills/social-captions
+  cp -r ~/reel-studio/.claude/skills/social-captions ~/.claude/skills/social-captions
+fi
 # noor-tv (majedphotos/noor-tv): cleans an Android TV / Google TV over adb (disables, never uninstalls) and adds a
 # home screen with prayer times, adhan and reminders. Needs a laptop on the same Wi-Fi as the TV, so it cannot run
 # from a cloud session. The repo is kept in ~/noor-tv because the skill runs its tools/ and launcher-patch/ scripts.
