@@ -1,0 +1,1 @@
+const j=require('./tools/node_modules/jsqr');const cp=require('child_process');const b=cp.execSync('ffmpeg -v error -i e.png -f rawvideo -pix_fmt rgba -',{maxBuffer:1e8});console.log('QR:',j(new Uint8ClampedArray(b),1080,1920)?.data)
