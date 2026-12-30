@@ -3,6 +3,12 @@ import cv2,numpy as np,json,sys,subprocess
 K,NP=int(sys.argv[1]),int(sys.argv[2]);only=[float(x) for x in sys.argv[3].split(',')] if len(sys.argv)>3 else None
 T=json.load(open('timing.json'));L=T['L'];N=T['N'];D=T['D']
 P=[cv2.imread(f'p{i}.jpg') for i in range(8)];H,W=P[0].shape[:2]
+LIFT5,LIFT6=(-3,14),(-6,32)
+# in two reaction pictures Ameen's head sits lower; lift it back to where it is in the talking picture
+def lift(im,dx,dy,rx=330):
+    gy,gx=np.mgrid[0:H,0:W].astype('f4');q=np.sqrt(((gx-425)/rx)**2+((gy-1330)/430)**2)
+    g=np.clip((1-q)/.42,0,1);g=g*g*(3-2*g);return cv2.remap(im,gx+dx*g,gy+dy*g,2,borderMode=1)
+P[5]=lift(P[5],*LIFT5);P[6]=lift(P[6],*LIFT6,265)
 def ramp(x0,x1,y0,y1,f=14):
     m=np.zeros((H,W),'f4');m[y0:y1,x0:x1]=1;return cv2.GaussianBlur(m,(0,0),f/2)
 M={'A':ramp(285,575,1452,1640),'R':ramp(1000,1262,1488,1640)}
@@ -16,8 +22,8 @@ SA={k:side('A',int(b*W)) for k,b in {5:.575}.items()};SA0=side('A',int(.53*W))
 SR={7:side('R',int(.53*W))};SR0=side('R',int(.585*W))
 w=lambda i,s:next(x[1] for x in L[i]['w'] if x[0].startswith(s))
 # pose lists: (start,end,plate); outside them the character is on the talking plate
-PA=[(L[1]['e']-.02,L[2]['s']-.3,4),(w(4,'is')+.05,L[5]['s']-.04,5),(L[5]['e']+.02,L[6]['s']-.3,5),
-    (L[9]['e']-.55,L[10]['s']-.05,6),(L[12]['e']+.1,L[13]['s']+.2,4),(w(13,'Not')-.1,D+1,7)]
+PA=[(L[1]['e']+.08,L[2]['s']-.4,4),(w(4,'is')+.05,L[5]['s']-.4,5),(L[5]['e']+.08,L[6]['s']-.4,5),
+    (L[9]['e']-.55,L[10]['s']-.4,6),(L[12]['e']+.1,L[13]['s']+.2,4),(w(13,'Not')-.1,D+1,7)]
 PR=[(L[1]['s']+.3,L[2]['s']+.2,4),(L[5]['s']-.1,L[6]['s']-.1,5),
     (L[8]['s']+.5,L[9]['s']-.6,4),(L[10]['s']-.3,L[11]['s']-.9,5),(L[13]['e']+.35,D+1,7)]
 X=.3   # seconds a change of pose takes
@@ -121,7 +127,7 @@ def comp(i):
 yy,xx=np.mgrid[0:1920,0:1080].astype('f4')
 HD={'A':(410,1330,300,330,420,1610),'R':(1190,1360,290,330,1190,1640)}
 def sway(t,who):
-    if who=='R':return 0.,0.   # no head motion for Reem, speaking or not
+    return 0.,0.   # no head motion for either of them, speaking or not
     sp=[l for l in L if l['who']==who];on=0.
     for l in sp:on=max(on,np.clip((t-l['s']+.15)/.25,0,1)*np.clip((l['e']+.3-t)/.3,0,1))
     ph=0 if who=='A' else 1.9
