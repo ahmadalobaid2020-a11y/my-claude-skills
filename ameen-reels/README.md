@@ -22,4 +22,4 @@ Reel 14 (The File X-Ray) is not here: its file was lost when the session's machi
 
 ## Photo flight 2027
 
-`photo-flight-2027/source/`: scripts that open the 2027 message with a camera flight over a photo, through a window, once around Ameen (`office-orbit.mp4`), then the full message. The photo and the finished film are not in this repository.
+`photo-flight-2027/source/`: scripts that open the 2027 message with a camera flight over a photo, through a window, and round from behind Ameen to his front (`office-orbit.mp4`), then the full message. The photo and the finished film are not in this repository.

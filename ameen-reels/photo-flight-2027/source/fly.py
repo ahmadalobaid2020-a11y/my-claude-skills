@@ -1,8 +1,12 @@
 # camera flight over the photo and in through one window: fly.py part parts outdir   (48 fps, 1080x1920)
 import cv2,numpy as np,sys,os
 cv2.setNumThreads(1)
-FR=48;DUR=12.0;N=int(DUR*FR);W,H=1080,1920;S0=H/724
-P=cv2.imread('p4.png').astype('f4');PB=cv2.GaussianBlur(P,(0,0),3);D=cv2.GaussianBlur(np.load('d.npy'),(0,0),1.6).astype('f4');ROOM=cv2.imread('room.png').astype('f4')
+FR=48;DUR=9.5;N=int(DUR*FR);W,H=1080,1920;S0=H/724
+P=cv2.imread('p4.png').astype('f4');PB=cv2.GaussianBlur(P,(0,0),3);D=cv2.GaussianBlur(np.load('d.npy'),(0,0),1.6).astype('f4');ROOM=cv2.imread('src/0133.png').astype('f4')   # Ameen seen from behind
+T0=432                              # film frame where the turn around him begins
+def room(t):
+    n=int(round(t*48))-T0
+    return ROOM if n<=0 else cv2.imread(f'R/{n:04d}.png').astype('f4')
 # soft light of the office with nobody in it, seen on the glass until the camera reaches the window
 _m=np.ones((1920,1080),'f4');cv2.fillPoly(_m,[np.array([(300,470),(740,470),(760,900),(960,1100),(980,1920),(70,1920),(100,1100),(300,900)])],0)
 _s=lambda a:cv2.resize(a,(108,192),interpolation=3)
@@ -19,8 +23,9 @@ q5=lambda t:(lambda x:x*x*x*(x*(6*x-15)+10))(np.clip(t,0,1))
 frame=np.float32([(0,0),(W,0),(W,H),(0,H)]);cor=(frame/[W,H]-.5)
 ZEND=np.log2(1.12*W/(2*HW*fw)/S0)
 def cam(t):
+    t=t*12/DUR;E=12.
     # zoom in octaves: a light push during the glide, then one long dive
-    x=np.clip((t-4.6)/(DUR-4.6),0,1);z=.2*q5(t/7.5)+(ZEND-.2)*x**2.4;S=S0*2**z
+    x=np.clip((t-4.6)/(E-4.6),0,1);z=.2*q5(t/7.5)+(ZEND-.2)*x**2.4;S=S0*2**z
     e=1-q5((t+.8)/8.6);e/=1-q5(.8/8.6)
     c=np.array([T[0]-e*(T[0]-206),0.]);lim=724-H/2/S;k=26*(1-ss(np.log2(S/S0),1.0,3.2))+.05;m0=min(lim,T[1]);c[1]=m0-k*np.log(np.exp(-(lim-m0)/k)+np.exp(-(T[1]-m0)/k));c[1]=min(c[1],lim)
     c[0]=np.clip(c[0],W/2/S,1290-W/2/S)
@@ -58,7 +63,7 @@ def shot(t):
         rev=wall*(.55+.0*lit)+np.array([40,86,128],'f4')*lit*.6       # window sides catch the warm light from the room
         fo=ap(np.linalg.inv(M),Q);k=ss(np.log2(S*fh/H),-.5,.7);rq=np.float32(fo*(1-k)+frame*k)
         TR=cv2.getPerspectiveTransform(frame,rq);R=cv2.warpPerspective(GLOW,TR,(W,H),flags=1,borderMode=1)*.80;clr=ss(np.log2(S),6.6,7.7)
-        if clr>0:R=R*(1-clr)+cv2.warpPerspective(ROOM,TR,(W,H),flags=1,borderMode=1)*clr
+        if clr>0:R=R*(1-clr)+cv2.warpPerspective(room(t),TR,(W,H),flags=1,borderMode=1)*clr
         kd=ss(np.log2(S),2.8,4.4);dark=out*(1-kd)+np.array([44,38,26],'f4')*(1+.45*np.sin(i*2.7+j*4.1))[...,None]*kd;gl=1-clr
         tone=(.72+.30*np.sin(i*2.7+j*4.1)*(1-clr)*.5+.28*clr)[...,None];refl=np.clip(1-np.abs((du/hw*.35+dv/hh)*1.1+.35)*2.2,0,1)[...,None]*22*gl
         inside=dark*(1-lit)+(R*tone+refl)*lit
