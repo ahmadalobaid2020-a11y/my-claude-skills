@@ -15,3 +15,7 @@ The scripts use the paths of the session they were written in, and the backgroun
 Reel 13 was rebuilt from its original pictures, voices and scripts; `source/audio/mix.m4a` is its full soundtrack.
 
 Reel 14 (The File X-Ray) is not here: its file was lost when the session's machine was replaced.
+
+## City tour 2027
+
+`city-tour-2027/city-tour.html`: a 3D city to turn and zoom, with a 20-second camera tour (Tour) and a button that saves it as a video (Record). Ameen gives the 2027 message during it. Rebuild from `source/`.

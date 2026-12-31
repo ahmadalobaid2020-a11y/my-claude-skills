@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>City Tour with Ameen</title>
+<meta name="claude:search" content="An interactive 3D model of a desert office city at sunset, seen like a miniature. Turn and zoom it freely, press Tour for a 20-second camera flight from above the city down to a palm-lined avenue and back up, or press Record to save the tour as a video. The cartoon presenter Ameen gives a New Year 2027 cybersecurity message during the flight.">
+<style>/*FONT*/
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#cdb288;overflow:hidden;font-family:Alexandria,system-ui,sans-serif;color:#fff3dd}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;object-fit:contain}
+.recording #view{background:#141e2b}
+#ameen{position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;bottom:0}
+#bar{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+.row{display:flex;gap:10px;pointer-events:auto}
+button{font:600 17px/1 Alexandria,system-ui,sans-serif;border:0;min-height:52px;padding:0 26px;border-radius:10px;cursor:pointer;color:#fff3dd;background:#141e2be0;display:flex;align-items:center;gap:10px}
+button[hidden]{display:none}
+#tour{background:#ffd08a;color:#1d2836;padding:0 34px}
+#record::before{content:"";width:12px;height:12px;border-radius:50%;background:#ff5a47}
+#save{background:#fff3dd;color:#1d2836}
+button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#note{margin:0;font-size:15px;line-height:1.4;padding:9px 14px;border-radius:8px;background:#141e2be0;max-width:min(90vw,46ch);text-align:center}#note:empty{display:none}
+.touring #bar{bottom:auto;top:calc(16px + env(safe-area-inset-top));align-items:flex-end;padding:0 16px}.touring button{min-height:44px;font-size:15px;padding:0 18px}
+.offline #bar{display:none}
+button{white-space:nowrap}@media(max-width:480px){.row{gap:8px}button{font-size:15px;padding:0 16px}#tour{padding:0 20px}}
+</style></head><body><canvas id="view" aria-label="3D city you can turn, zoom and tour"></canvas>
+<video id="ameen" playsinline preload="auto"></video>
+<div id="bar"><p id="note" role="status"></p><div class="row"><button id="tour">Tour</button><button id="record">Record</button><button id="save" hidden>Save video</button><button id="stop" hidden>Stop tour</button></div></div>
+<script id="msg" type="text/plain" data-type="/*TYPE*/">/*VIDEO*/</script>
+<script>/*JS*/</script></body></html>
