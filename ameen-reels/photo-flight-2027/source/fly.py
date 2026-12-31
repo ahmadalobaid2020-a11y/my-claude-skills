@@ -17,11 +17,11 @@ U0,DU,NU,HW,V0,DV,NV,HH=.128,.186,5,.052,.055,.1275,7,.053   # its windows: firs
 Q=Q;U=np.float32([(0,0),(1,0),(1,1),(0,1)])
 HF=cv2.getPerspectiveTransform(U,Q);HI=np.linalg.inv(HF)
 ap=lambda M,p:(lambda q:q[:,:2]/q[:,2:])(np.c_[p,np.ones(len(p))]@M.T)
-uW=np.array([U0+2*DU,V0+3*DV+HH]);T=ap(HF,uW[None])[0];d0=float(D[int(T[1]),int(T[0])]);fw,fh=27.,46.
+uW=np.array([U0+2*DU,V0+3*DV+HH]);T=ap(HF,uW[None])[0];d0=float(D[int(T[1]),int(T[0])]);fw,fh=20.5,44.
 ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 q5=lambda t:(lambda x:x*x*x*(x*(6*x-15)+10))(np.clip(t,0,1))
 frame=np.float32([(0,0),(W,0),(W,H),(0,H)]);cor=(frame/[W,H]-.5)
-ZEND=np.log2(1.12*W/(2*HW*fw)/S0)
+ZEND=np.log2(585/S0)   # close enough for the slanted window to clear every corner of the frame
 def cam(t):
     t=t*12/DUR;E=12.
     # zoom in octaves: a light push during the glide, then one long dive
@@ -31,7 +31,7 @@ def cam(t):
     c[0]=np.clip(c[0],W/2/S,1290-W/2/S)
     return c,S,e
 def mats(t):
-    c,S,e=cam(t);r=c+cor*[W/S,H/S];b=ss(np.log2(S/S0),1.7,3.4)
+    c,S,e=cam(t);r=c+cor*[W/S,H/S];b=0   # the photo keeps its own angle all the way in: the camera only moves closer
     if b>0:
         uv=ap(HI,c[None])[0]+cor*[W/S/fw,H/S/fh];f=np.array([1,1.]);uvc=np.clip(uv,-1.6,2.6);r=r*(1-b)+ap(HF,uvc)*b if b<1 else ap(HF,uv)
     return cv2.getPerspectiveTransform(frame,np.float32(r)),c,S,e
