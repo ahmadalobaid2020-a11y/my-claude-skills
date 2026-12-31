@@ -19,3 +19,7 @@ Reel 14 (The File X-Ray) is not here: its file was lost when the session's machi
 ## City tour 2027
 
 `city-tour-2027/city-tour.html`: a 3D city to turn and zoom, with a 20-second camera tour (Tour) and a button that saves it as a video (Record). Ameen gives the 2027 message during it. Rebuild from `source/`.
+
+## Photo flight 2027
+
+`photo-flight-2027/source/`: scripts that open the 2027 message with a camera flight over a photo, through a window, once around Ameen (`office-orbit.mp4`), then the full message. The photo and the finished film are not in this repository.
