@@ -1,11 +1,12 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=1080, height=1920"><script src="assets/gsap.min.js"></script><style>
-@font-face{font-family:Int;font-weight:600;src:url(assets/fonts/Inter-SemiBold.otf)}@font-face{font-family:Dis;font-weight:800;src:url(assets/fonts/InterDisplay-ExtraBold.otf)}
+@font-face{font-family:Int;font-weight:600;src:url(assets/fonts/Inter-SemiBold.otf)}@font-face{font-family:Ar;font-weight:700;src:url(assets/fonts/ar.woff2)}@font-face{font-family:Dis;font-weight:800;src:url(assets/fonts/InterDisplay-ExtraBold.otf)}
 *{box-sizing:border-box;margin:0}html,body{width:1080px;height:1920px;overflow:hidden;background:#061331}#root{position:relative;width:1080px;height:1920px;overflow:hidden;color:#fff;text-align:center}
 #bg{position:absolute;inset:0;background:radial-gradient(1100px 620px at 540px 2010px,rgba(255,176,92,.75),rgba(255,140,80,.28) 45%,transparent 75%),linear-gradient(180deg,#050f28 0%,#0a1d49 62%,#24346b 100%)}#lg{position:absolute;left:330px;top:470px;width:420px}
 .e{position:absolute;left:0;width:1080px}#a{top:960px;font:800 84px/1.1 Dis}#y{top:1150px;font:800 190px/1 Dis;letter-spacing:-4px;color:#ffd99a}#s{top:1370px;font:600 60px/1.2 Int}
+#n{top:1540px;height:110px;display:flex;justify-content:center;align-items:center;gap:36px;font:800 78px/1 Dis;color:#fff}#n i{width:4px;height:70px;background:#ffd99a;border-radius:2px}#n b{font:700 88px/1 Ar;position:relative;top:-6px}
 </style></head><body><div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-fps="24" data-duration="4.5">
-<div class="clip" id="c" data-start="0" data-duration="4.5" data-track-index="1" style="position:absolute;inset:0"><div id="bg"></div><img id="lg" src="assets/logo.png"><div class="e" id="a">UR ISA Group</div><div class="e" id="y">2027</div><div class="e" id="s">Cybersecurity starts with you.</div></div>
+<div class="clip" id="c" data-start="0" data-duration="4.5" data-track-index="1" style="position:absolute;inset:0"><div id="bg"></div><img id="lg" src="assets/logo.png"><div class="e" id="a">UR ISA Group</div><div class="e" id="y">2027</div><div class="e" id="s">Cybersecurity starts with you.</div><div class="e" id="n"><span>Ameen</span><i></i><b lang="ar" dir="rtl">أمين</b></div></div>
 </div><script>const tl=gsap.timeline({paused:true});
 tl.fromTo('#lg',{scale:.86,opacity:0},{scale:1,opacity:1,duration:.45,ease:'power2.out'},.1);
-tl.fromTo('.e',{opacity:0},{opacity:1,duration:.4,stagger:.22,ease:'power1.out'},.35);tl.set({},{},4.5);
+tl.fromTo('.e',{opacity:0},{opacity:1,duration:.4,stagger:.18,ease:'power1.out'},.35);tl.set({},{},4.5);
 window.__timelines=window.__timelines||{};window.__timelines['main']=tl;</script></body></html>
