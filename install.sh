@@ -597,6 +597,19 @@ if git clone -q --depth 1 https://github.com/iart-ai/motion-skills.git "$tmp/mot
 else
   echo "could not clone iart-ai/motion-skills: skipping"
 fi
+# motion-graphics-skills (charlie947/motion-graphics-skills, MIT): 14 launch-grade motion graphics skills (animated
+# chart, Apple-style launch film, brand intake, launch video, looping cover GIF, milestone reveal, model showdown,
+# motion brief/prompt writer, motion effects, newsletter promo, reel export, reference-to-motion, 3D title sequence).
+# vox-explainer is skipped so the existing CK42BB/vox-explainer-skill install above is not overwritten.
+if git clone -q --depth 1 https://github.com/charlie947/motion-graphics-skills.git "$tmp/motion-graphics-skills"; then
+  for d in "$tmp/motion-graphics-skills"/skills/*/; do
+    n=$(basename "$d")
+    [ "$n" = vox-explainer ] && continue
+    rm -rf ~/.claude/skills/"$n" && cp -r "$d" ~/.claude/skills/"$n"
+  done
+else
+  echo "could not clone charlie947/motion-graphics-skills: skipping"
+fi
 # claude-video-vision (jordanrendric/claude-video-vision, MIT): Claude watches a video file or YouTube URL, frames via
 # ffmpeg and audio via Gemini, local Whisper or OpenAI. The skill, its two commands and its agent are copied, and its
 # MCP server (the npm package, run with npx) is registered. Audio through Gemini needs GEMINI_API_KEY.
